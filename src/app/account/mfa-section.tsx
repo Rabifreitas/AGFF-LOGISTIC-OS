@@ -10,7 +10,12 @@ export function ConfirmMfaForm() {
   const t = useTranslations("mfa");
   const router = useRouter();
   return (
-    <ActionForm action={confirmMfaAction} submitLabel={t("confirm")} variant="gold">
+    <ActionForm
+      action={confirmMfaAction}
+      submitLabel={t("confirm")}
+      variant="gold"
+      hideSubmit={(state) => Boolean(state.data?.recoveryCodes)}
+    >
       {(state) => {
         const codes = (state.data?.recoveryCodes as string[] | undefined) ?? [];
         return (
