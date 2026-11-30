@@ -641,6 +641,12 @@ async function acceptOffer(ctx: ActorContext, offerId: string, shipperOrganizati
     if (!vehicle || vehicle.status !== "ACTIVE" || vehicle.driverUserId !== ctx.userId) {
       throw new InvalidStateError("odf.errors.noVehicle");
     }
+    if (
+      vehicle.category !== request.category ||
+      (request.weightKg !== null && vehicle.capacityKg !== null && vehicle.capacityKg.lt(request.weightKg))
+    ) {
+      throw new InvalidStateError("odf.errors.noVehicle");
+    }
     const profile = provider?.providerProfile;
     if (!provider || provider.status !== "ACTIVE" || !profile || !isProviderActive(profile, now)) {
       throw new InvalidStateError("mkt.bid.providerNotVerified");
