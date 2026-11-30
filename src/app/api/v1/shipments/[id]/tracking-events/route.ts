@@ -1,13 +1,11 @@
 import { apiTrackingEventSchema, trackingEventDto } from "@/modules/api/dto";
 import { apiError, json, withApiClient, withIdempotency } from "@/modules/api/http";
-import { getShipment } from "@/modules/shp/services/shipment.service";
-import { listTrackingEvents, recordTrackingEvent } from "@/modules/trk/services/tracking.service";
+import { listShipmentTrackingEvents, recordTrackingEvent } from "@/modules/trk/services/tracking.service";
 
 export const dynamic = "force-dynamic";
 
 export const GET = withApiClient(async (_req, ctx, params) => {
-  await getShipment(ctx, params.id);
-  const events = await listTrackingEvents(ctx, params.id);
+  const events = await listShipmentTrackingEvents(ctx, params.id);
   return json({ data: events.map(trackingEventDto) });
 });
 

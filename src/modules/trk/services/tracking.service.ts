@@ -18,6 +18,17 @@ export async function listTrackingEvents(ctx: ActorContext, shipmentId?: string)
   });
 }
 
+/** Histórico de uma expedição (só exige `trk.events.read`); 404 se não existir nesta organização. */
+export async function listShipmentTrackingEvents(ctx: ActorContext, shipmentId: string) {
+  assertPermission(ctx, "trk.events.read");
+  const shipment = await tenantDb(ctx.organizationId).shipment.findUnique({
+    where: { id: shipmentId },
+    select: { id: true },
+  });
+  if (!shipment) throw new NotFoundError();
+  return listTrackingEvents(ctx, shipmentId);
+}
+
 /**
  * Regista um evento (imutável) e, quando o código o implica, avança o estado da expedição
  * pela máquina de estados — nunca permite saltos inválidos.
