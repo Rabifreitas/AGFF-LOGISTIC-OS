@@ -121,6 +121,7 @@ export type OfferView = {
   weightKg: number | null;
   containerType: string | null;
   stevedores: number;
+  scheduledFor: string | null;
 };
 
 export function OfferCard({ offer }: { offer: OfferView }) {
@@ -171,6 +172,12 @@ export function OfferCard({ offer }: { offer: OfferView }) {
             <div>
               <dt className="text-slate-500">{t("weightKg")}</dt>
               <dd className="odf-data font-semibold">{offer.weightKg.toLocaleString(locale)}</dd>
+            </div>
+          )}
+          {offer.scheduledFor && (
+            <div className="col-span-2">
+              <dt className="text-slate-500">{t("driverApp.scheduledPickup")}</dt>
+              <dd className="font-semibold">{offer.scheduledFor}</dd>
             </div>
           )}
           {offer.stevedores > 0 && (
