@@ -96,8 +96,9 @@ export async function revokeApiClient(ctx: ActorContext, id: string) {
 }
 
 /**
- * Autentica "Authorization: Bearer mlk_…". Permissões efectivas = perfil SERVICE_ACCOUNT ∩ âmbitos da credencial
- * (e vazias se a organização ou a associação não estiverem activas). Devolve null se inválida.
+ * Autentica "Authorization: Bearer mlk_…". Permissões efectivas = perfil SERVICE_ACCOUNT ∩ âmbitos da credencial ∩
+ * permissões actuais de quem a criou (vazias se a organização, a associação ou o emissor não estiverem activos).
+ * Devolve null se inválida.
  */
 export async function authenticateApiKey(
   authorization: string | null,
@@ -115,8 +116,13 @@ export async function authenticateApiKey(
   if (client.revokedAt || (client.expiresAt && client.expiresAt <= now)) return null;
   const ctx = await loadActorContext(client.serviceUserId, client.organizationId, meta);
   if (!ctx) return null;
+  const issuer = client.createdById
+    ? await loadActorContext(client.createdById, client.organizationId, { enforceMfa: false })
+    : null;
   const scopes = new Set(client.scopes);
-  const permissions = new Set([...ctx.permissions].filter((p) => scopes.has(p)));
+  const permissions = new Set(
+    [...ctx.permissions].filter((p) => scopes.has(p) && issuer?.permissions.has(p) === true),
+  );
   if (!client.lastUsedAt || now.getTime() - client.lastUsedAt.getTime() > 60_000) {
     await prisma.apiClient.update({ where: { id: client.id }, data: { lastUsedAt: now } });
   }
