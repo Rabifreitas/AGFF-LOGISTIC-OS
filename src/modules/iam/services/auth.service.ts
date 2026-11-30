@@ -89,11 +89,19 @@ export async function authenticate(
   const organizationId = await defaultOrganizationId(user.id);
   if (!organizationId) return fail("no_active_membership");
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+  // Bloqueia a linha do utilizador: se o MFA foi activado durante este login (sem código verificado), pede-o;
+  // caso contrário a activação espera por este commit e revoga a sessão criada aqui.
+  const session = await prisma.$transaction(async (tx) => {
+    const [locked] = await tx.$queryRaw<{ mfa_enabled: boolean }[]>`
+      SELECT mfa_enabled FROM users WHERE id = ${user.id} FOR UPDATE`;
+    if (locked?.mfa_enabled && !user.mfaEnabled) return null;
+    await tx.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+    });
+    return createSession({ userId: user.id, activeOrganizationId: organizationId, ...meta }, tx);
   });
-  const session = await createSession({ userId: user.id, activeOrganizationId: organizationId, ...meta });
+  if (!session) return { ok: false, code: "mfa_required" };
   await recordAccess({ userId: user.id, email, event: "LOGIN_SUCCESS", success: true, ...meta });
 
   return { ok: true, user: { id: user.id, email: user.email, name: user.name }, sessionId: session.id, organizationId };

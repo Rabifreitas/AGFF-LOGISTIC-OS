@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { recordAccess } from "./access-log.service";
@@ -5,13 +6,16 @@ import { recordAccess } from "./access-log.service";
 export const SESSION_TTL_HOURS = 12;
 const TOUCH_INTERVAL_MS = 5 * 60_000;
 
-export async function createSession(input: {
-  userId: string;
-  activeOrganizationId: string | null;
-  ip?: string;
-  userAgent?: string;
-}) {
-  return prisma.session.create({
+export async function createSession(
+  input: {
+    userId: string;
+    activeOrganizationId: string | null;
+    ip?: string;
+    userAgent?: string;
+  },
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.session.create({
     data: {
       userId: input.userId,
       activeOrganizationId: input.activeOrganizationId,
