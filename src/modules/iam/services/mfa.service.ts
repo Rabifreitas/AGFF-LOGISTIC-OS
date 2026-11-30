@@ -34,12 +34,25 @@ export async function pendingMfaEnrollment(userId: string) {
   return { secret, uri: otpauthUri(secret, user.email) };
 }
 
-/** Confirma com um código da app; activa o MFA e devolve os códigos de recuperação (mostrados uma única vez). */
-export async function confirmMfaEnrollment(userId: string, code: string, meta: Meta = {}, now = new Date()) {
+/**
+ * Confirma com um código da app; activa o MFA e devolve os códigos de recuperação (mostrados uma única vez).
+ * Substituir um autenticador já activo exige um código do actual (ou de recuperação). As outras sessões do
+ * utilizador, abertas só com a palavra-passe, são terminadas.
+ */
+export async function confirmMfaEnrollment(
+  userId: string,
+  code: string,
+  meta: Meta = {},
+  now = new Date(),
+  opts: { currentCode?: string; keepSessionId?: string } = {},
+) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user?.mfaPendingSecret) throw new InvalidStateError("mfa.errors.noPending");
   const step = verifyTotp(openSecret(user.mfaPendingSecret), code, now);
   if (step === null) throw new InvalidStateError("mfa.errors.invalidCode");
+  if (user.mfaEnabled && !(opts.currentCode && (await verifyMfaCode(userId, opts.currentCode, now)))) {
+    throw new InvalidStateError("mfa.errors.currentCodeRequired");
+  }
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, newRecoveryCode);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
@@ -51,6 +64,10 @@ export async function confirmMfaEnrollment(userId: string, code: string, meta: M
         mfaLastStep: step,
         mfaEnabledAt: now,
       },
+    });
+    await tx.session.updateMany({
+      where: { userId, revokedAt: null, ...(opts.keepSessionId ? { id: { not: opts.keepSessionId } } : {}) },
+      data: { revokedAt: now },
     });
     await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
     await tx.mfaRecoveryCode.createMany({

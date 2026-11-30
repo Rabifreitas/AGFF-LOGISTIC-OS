@@ -1259,6 +1259,7 @@
       "noPending": "Start the setup first.",
       "invalidCode": "Invalid code.",
       "notEnabled": "MFA is not on.",
+      "currentCodeRequired": "Enter a code from your current authenticator (or a recovery code) to replace it.",
       "requiredByRole": "Your role requires MFA; it cannot be turned off."
     }
   },

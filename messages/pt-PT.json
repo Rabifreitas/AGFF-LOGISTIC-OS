@@ -1259,6 +1259,7 @@
       "noPending": "Comece a activação primeiro.",
       "invalidCode": "Código inválido.",
       "notEnabled": "O MFA não está activo.",
+      "currentCodeRequired": "Introduza um código do autenticador actual (ou de recuperação) para o substituir.",
       "requiredByRole": "O seu perfil exige MFA; não pode desactivá-lo."
     }
   },
