@@ -14,7 +14,6 @@ export function SubmitButton({
 }: {
   children: ReactNode;
   variant?: "primary" | "gold" | "danger" | "secondary";
-  hideSubmit?: (state: ActionState) => boolean;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -44,6 +43,7 @@ export function ActionForm({
   className?: string;
   resetOnSuccess?: boolean;
   variant?: "primary" | "gold" | "danger" | "secondary";
+  hideSubmit?: (state: ActionState) => boolean;
 }) {
   const [state, formAction] = useActionState(action, {});
   const msg = useMsg();
