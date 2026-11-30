@@ -230,7 +230,7 @@ export function openApiDocument(serverUrl: string) {
             longitude: { type: ["number", "null"] },
             occurredAt: { type: "string", format: "date-time", description: "When it happened (event time)" },
             receivedAt: { type: "string", format: "date-time", description: "When the platform received it" },
-            source: { type: "string", enum: ["MANUAL", "API", "SYSTEM"] },
+            source: { type: "string", enum: ["MANUAL", "API", "SYSTEM", "DRIVER_APP", "SHIPPER"] },
           },
         },
         TrackingEventInput: {
