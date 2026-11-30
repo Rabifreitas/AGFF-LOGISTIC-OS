@@ -1,8 +1,15 @@
 import { prisma } from "@/lib/db";
+import { roleRequiresMfa } from "./mfa-policy";
 import { isRoleKey, type Permission, type RoleKey } from "./permissions";
 import type { ActorContext } from "./rbac";
 
-export type LoadContextOptions = { sessionId?: string; ip?: string; userAgent?: string };
+export type LoadContextOptions = {
+  sessionId?: string;
+  ip?: string;
+  userAgent?: string;
+  /** Scripts de seed confiáveis (sem sessão) podem ignorar a exigência de MFA. */
+  enforceMfa?: boolean;
+};
 
 /**
  * Constrói o ActorContext a partir da BD (permissões lidas de role_permissions).
@@ -27,7 +34,11 @@ export async function loadActorContext(
   const { user, organization, role } = membership;
   const userActive = user.status === "ACTIVE" && (!user.lockedUntil || user.lockedUntil <= new Date());
   const active = userActive && membership.status === "ACTIVE" && organization.status === "ACTIVE";
-  const permissions = new Set<Permission>(active ? role.permissions.map((rp) => rp.permission.key as Permission) : []);
+  const mfaSetupRequired =
+    opts.enforceMfa !== false && user.kind === "HUMAN" && !user.mfaEnabled && roleRequiresMfa(role.key as RoleKey);
+  const permissions = new Set<Permission>(
+    active && !mfaSetupRequired ? role.permissions.map((rp) => rp.permission.key as Permission) : [],
+  );
 
   return {
     userId: user.id,
@@ -42,6 +53,7 @@ export async function loadActorContext(
     roleKey: role.key as RoleKey,
     permissions,
     isPlatform: organization.type === "PLATFORM",
+    mfaSetupRequired,
     ip: opts.ip,
     userAgent: opts.userAgent,
   };

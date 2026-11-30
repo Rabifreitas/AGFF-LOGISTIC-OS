@@ -22,6 +22,10 @@ export type ActorContext = {
   /** Vazio quando a organização ou a associação não estão activas. */
   permissions: ReadonlySet<Permission>;
   isPlatform: boolean;
+  /** O perfil exige MFA e o utilizador ainda não o activou: sem permissões até activar. */
+  mfaSetupRequired?: boolean;
+  /** Pedido autenticado por credencial de API (conta de serviço). */
+  apiClientId?: string;
   ip?: string;
   userAgent?: string;
 };

@@ -2,11 +2,11 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { hasPermission } from "@/modules/iam/rbac";
-import { requireActor } from "@/modules/iam/session-context";
+import { requireMfaCompliantActor } from "@/modules/iam/session-context";
 import { pendingApprovalCount } from "@/modules/platform/services/platform.service";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireActor();
+  const ctx = await requireMfaCompliantActor();
   if (!ctx.isPlatform || !hasPermission(ctx, "platform.access")) redirect("/app/forbidden");
   const t = await getTranslations("nav");
   const pending = hasPermission(ctx, "platform.organizations.read") ? await pendingApprovalCount(ctx) : 0;

@@ -1,0 +1,83 @@
+// ─────────────────────────────────────────────────────────────
+// FASE A (PRD 2.0) — CORE/AUTH: MFA, contas de serviço/API, outbox de eventos
+// ─────────────────────────────────────────────────────────────
+
+enum UserKind {
+  HUMAN
+  SERVICE
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+/// Credencial de API de uma organização. Cada cliente tem uma conta de serviço própria (User kind=SERVICE).
+model ApiClient {
+  id             String              @id @default(cuid())
+  organizationId String              @map("organization_id")
+  serviceUserId  String              @unique @map("service_user_id")
+  name           String
+  keyPrefix      String              @unique @map("key_prefix")
+  keyHash        String              @map("key_hash")
+  scopes         String[]
+  createdById    String?             @map("created_by_id")
+  lastUsedAt     DateTime?           @map("last_used_at")
+  expiresAt      DateTime?           @map("expires_at")
+  revokedAt      DateTime?           @map("revoked_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  serviceUser    User                @relation("ApiClientServiceUser", fields: [serviceUserId], references: [id], onDelete: Cascade)
+  createdBy      User?               @relation("ApiClientCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  idempotency    ApiIdempotencyKey[]
+
+  @@index([organizationId])
+  @@map("api_clients")
+}
+
+/// Respostas guardadas por Idempotency-Key (repetição devolve a mesma resposta).
+model ApiIdempotencyKey {
+  id             String    @id @default(cuid())
+  apiClientId    String    @map("api_client_id")
+  key            String
+  requestHash    String    @map("request_hash")
+  /// null enquanto o primeiro pedido com esta chave está em curso.
+  responseStatus Int?      @map("response_status")
+  responseBody   Json?     @map("response_body")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  apiClient      ApiClient @relation(fields: [apiClientId], references: [id], onDelete: Cascade)
+
+  @@unique([apiClientId, key])
+  @@map("api_idempotency_keys")
+}
+
+/// Transactional Outbox: eventos versionados gravados na mesma transacção da alteração de domínio.
+model OutboxEvent {
+  id             String        @id @default(uuid()) @db.Uuid
+  sequence       BigInt        @unique @default(autoincrement())
+  organizationId String?       @map("organization_id")
+  type           String
+  schemaVersion  Int           @default(1) @map("schema_version")
+  occurredAt     DateTime      @map("occurred_at")
+  receivedAt     DateTime      @default(now()) @map("received_at")
+  source         String
+  resourceType   String        @map("resource_type")
+  resourceId     String        @map("resource_id")
+  actorUserId    String?       @map("actor_user_id")
+  idempotencyKey String?       @map("idempotency_key")
+  payload        Json
+  publishedAt    DateTime?     @map("published_at")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, sequence])
+  @@index([resourceType, resourceId])
+  @@map("outbox_events")
+}

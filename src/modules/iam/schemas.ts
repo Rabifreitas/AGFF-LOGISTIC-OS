@@ -17,6 +17,7 @@ export const passwordSchema = z.string().superRefine((value, ctx) => {
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "validation.required"),
+  code: z.string().trim().max(20).optional(),
 });
 
 export const nifSchema = z

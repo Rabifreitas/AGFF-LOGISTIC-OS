@@ -3,10 +3,17 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { defaultOrganizationId } from "../context-loader";
 import { isTemporarilyLocked, nextLockStateAfterFailure } from "../lockout";
 import { recordAccess } from "./access-log.service";
+import { verifyMfaCode } from "./mfa.service";
 import { createSession } from "./session.service";
 
 export type LoginFailureCode =
-  "invalid_credentials" | "account_locked" | "account_disabled" | "temporarily_locked" | "no_active_membership";
+  | "invalid_credentials"
+  | "account_locked"
+  | "account_disabled"
+  | "temporarily_locked"
+  | "no_active_membership"
+  | "mfa_required"
+  | "mfa_invalid";
 
 export type AuthenticateResult =
   | { ok: true; user: { id: string; email: string; name: string }; sessionId: string; organizationId: string }
@@ -18,6 +25,7 @@ export async function authenticate(
   rawEmail: string,
   password: string,
   meta: { ip?: string; userAgent?: string } = {},
+  mfaCode?: string,
 ): Promise<AuthenticateResult> {
   const email = rawEmail.trim().toLowerCase();
   const now = new Date();
@@ -40,7 +48,7 @@ export async function authenticate(
   if (user.status === "DISABLED") return fail("account_disabled");
   if (isTemporarilyLocked(user.lockedUntil, now)) return fail("temporarily_locked");
 
-  if (!(await verifyPassword(password, user.passwordHash))) {
+  const registerFailure = async () => {
     // Incremento atómico: tentativas concorrentes não podem sobrescrever o contador.
     const { failedLoginAttempts } = await prisma.user.update({
       where: { id: user.id },
@@ -65,7 +73,17 @@ export async function authenticate(
       });
       return fail("temporarily_locked");
     }
-    return fail("invalid_credentials");
+    return null;
+  };
+
+  if (user.kind !== "HUMAN") return fail("invalid_credentials");
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    return (await registerFailure()) ?? fail("invalid_credentials");
+  }
+  if (user.mfaEnabled) {
+    // Sem código: pede o segundo factor sem contar como falha. Código errado conta para o bloqueio.
+    if (!mfaCode?.trim()) return { ok: false, code: "mfa_required" };
+    if (!(await verifyMfaCode(user.id, mfaCode, now))) return (await registerFailure()) ?? fail("mfa_invalid");
   }
 
   const organizationId = await defaultOrganizationId(user.id);

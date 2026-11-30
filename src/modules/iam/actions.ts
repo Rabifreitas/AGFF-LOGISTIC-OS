@@ -11,6 +11,7 @@ import { inviteEmail, resetEmail } from "@/lib/mail-templates";
 import { getRequestMeta } from "@/lib/request-meta";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { formToObject, fromZodError, toActionState, type ActionState } from "./action-result";
+import { roleRequiresMfa } from "./mfa-policy";
 import { isRoleKey } from "./permissions";
 import {
   acceptInviteNewUserSchema,
@@ -30,6 +31,7 @@ import {
 } from "./services/invite.service";
 import { changeMemberRole, setMemberStatus } from "./services/member.service";
 import { changePassword, requestPasswordReset, resetPassword } from "./services/password.service";
+import { confirmMfaEnrollment, disableMfa, startMfaEnrollment } from "./services/mfa.service";
 import { registerOrganization } from "./services/registration.service";
 import { revokeAllUserSessions, revokeSession, switchActiveOrganization } from "./services/session.service";
 import { UnauthenticatedError } from "@/lib/errors";
@@ -40,9 +42,9 @@ async function actor() {
   return ctx;
 }
 
-async function signInOrError(email: string, password: string, redirectTo: string): Promise<ActionState> {
+async function signInOrError(email: string, password: string, redirectTo: string, code?: string): Promise<ActionState> {
   try {
-    await signIn("credentials", { email, password, redirectTo });
+    await signIn("credentials", { email, password, code: code ?? "", redirectTo });
     return { ok: true };
   } catch (e) {
     if (e instanceof AuthError) {
@@ -57,7 +59,8 @@ export async function loginAction(_: ActionState, formData: FormData): Promise<A
   const parsed = loginSchema.safeParse(formToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
   const next = String(formData.get("next") || "/app");
-  return signInOrError(parsed.data.email, parsed.data.password, next.startsWith("/") ? next : "/app");
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/app";
+  return signInOrError(parsed.data.email, parsed.data.password, safeNext, parsed.data.code);
 }
 
 export async function registerAction(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -217,4 +220,40 @@ export async function setLocaleAction(formData: FormData) {
   if (isLocale(locale))
     (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   revalidatePath("/", "layout");
+}
+
+export async function startMfaAction(): Promise<void> {
+  const ctx = await actor();
+  await startMfaEnrollment(ctx.userId);
+  revalidatePath("/account");
+}
+
+export async function confirmMfaAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    const ctx = await actor();
+    const codes = await confirmMfaEnrollment(ctx.userId, String(formData.get("code") ?? ""), await getRequestMeta());
+    revalidatePath("/account");
+    return { ok: true, message: "mfa.enabled", data: { recoveryCodes: codes } };
+  } catch (e) {
+    return toActionState(e);
+  }
+}
+
+export async function disableMfaAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    const ctx = await actor();
+    if (ctx.mfaSetupRequired || roleRequiresMfa(ctx.roleKey)) {
+      return { ok: false, error: "mfa.errors.requiredByRole" };
+    }
+    await disableMfa(
+      ctx.userId,
+      String(formData.get("password") ?? ""),
+      String(formData.get("code") ?? ""),
+      await getRequestMeta(),
+    );
+    revalidatePath("/account");
+    return { ok: true, message: "mfa.disabled" };
+  } catch (e) {
+    return toActionState(e);
+  }
 }
