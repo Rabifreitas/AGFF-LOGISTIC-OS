@@ -64,7 +64,7 @@ function PointPicker({
     onChange({ place: "CUSTOM", lat: h.lat.toFixed(6), lng: h.lng.toFixed(6), address: h.label });
   };
   const choose = (place: string) => {
-    onChange(place === "GPS" ? { place, lat: "", lng: "" } : { ...value, place });
+    onChange(place === "GPS" ? { ...value, place, lat: "", lng: "" } : { ...value, place });
     if (place === "GPS" && navigator.geolocation) {
       setGps("locating");
       navigator.geolocation.getCurrentPosition(
