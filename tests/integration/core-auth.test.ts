@@ -336,3 +336,55 @@ describe("Credenciais de API e /api/v1", () => {
     expect((await listShipmentsRoute(req("/api/v1/shipments", other.token), params())).status).toBe(403);
   });
 });
+
+describe("Revisão da Fase A", () => {
+  it("activar MFA termina as outras sessões; substituir o autenticador exige o código actual", async () => {
+    const expiresAt = new Date(Date.now() + 3_600_000);
+    const keep = await prisma.session.create({ data: { userId: A.user.id, expiresAt } });
+    const other = await prisma.session.create({ data: { userId: A.user.id, expiresAt } });
+    const t0 = new Date(Date.now() - 90_000);
+    await startMfaEnrollment(A.user.id);
+    await confirmMfaEnrollment(A.user.id, await codeFor(A.user.id, t0), {}, t0, { keepSessionId: keep.id });
+    expect((await prisma.session.findUniqueOrThrow({ where: { id: keep.id } })).revokedAt).toBeNull();
+    expect((await prisma.session.findUniqueOrThrow({ where: { id: other.id } })).revokedAt).not.toBeNull();
+
+    await startMfaEnrollment(A.user.id);
+    const pending = await prisma.user.findUniqueOrThrow({ where: { id: A.user.id } });
+    const newCode = (at: Date) => totpAt(openSecret(pending.mfaPendingSecret!), totpStep(at));
+    const t1 = new Date(Date.now() - 30_000);
+    await expect(confirmMfaEnrollment(A.user.id, newCode(t1), {}, t1)).rejects.toThrow(
+      "mfa.errors.currentCodeRequired",
+    );
+    const current = totpAt(openSecret(pending.mfaSecret!), totpStep(t1));
+    await confirmMfaEnrollment(A.user.id, newCode(t1), {}, t1, { currentCode: current });
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: A.user.id } });
+    expect(after.mfaSecret).toBe(pending.mfaPendingSecret);
+  });
+
+  it("a chave perde os âmbitos que o emissor deixou de ter; tracking só exige trk.events.read; cursor mantém-se", async () => {
+    const s = await bookedShipment(A.ctx);
+    const { token: readTracking } = await createApiClient(A.ctx, {
+      name: "Leitura",
+      scopes: ["trk.events.read", "integrations.events.read"],
+    });
+    const list = await listTrackingRoute(
+      req(`/api/v1/shipments/${s.id}/tracking-events`, readTracking),
+      params({ id: s.id }),
+    );
+    expect(list.status).toBe(200);
+    const sB = await bookedShipment(B.ctx);
+    expect(
+      (await listTrackingRoute(req(`/api/v1/shipments/${sB.id}/tracking-events`, readTracking), params({ id: sB.id })))
+        .status,
+    ).toBe(404);
+
+    const feed = await (await eventsRoute(req("/api/v1/events", readTracking), params())).json();
+    const empty = await (
+      await eventsRoute(req(`/api/v1/events?after=${feed.nextCursor}`, readTracking), params())
+    ).json();
+    expect(empty).toMatchObject({ data: [], nextCursor: feed.nextCursor });
+
+    await prisma.membership.updateMany({ where: { userId: A.user.id }, data: { status: "SUSPENDED" } });
+    expect((await eventsRoute(req("/api/v1/events", readTracking), params())).status).toBe(403);
+  });
+});
