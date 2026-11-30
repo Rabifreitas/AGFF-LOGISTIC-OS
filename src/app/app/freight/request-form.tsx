@@ -41,7 +41,7 @@ function PointPicker({
   const t = useTranslations("odf");
   const [gps, setGps] = useState<"idle" | "locating" | "denied">("idle");
   const choose = (place: string) => {
-    onChange({ ...value, place });
+    onChange(place === "GPS" ? { place, lat: "", lng: "" } : { ...value, place });
     if (place === "GPS" && navigator.geolocation) {
       setGps("locating");
       navigator.geolocation.getCurrentPosition(
