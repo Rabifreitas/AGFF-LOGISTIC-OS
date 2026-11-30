@@ -1,5 +1,6 @@
 import { apiTrackingEventSchema, trackingEventDto } from "@/modules/api/dto";
 import { apiError, json, withApiClient, withIdempotency } from "@/modules/api/http";
+import { assertPermission } from "@/modules/iam/rbac";
 import { listShipmentTrackingEvents, recordTrackingEvent } from "@/modules/trk/services/tracking.service";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export const GET = withApiClient(async (_req, ctx, params) => {
 });
 
 export const POST = withApiClient(async (req, ctx, params) => {
+  // Antes da idempotência: uma resposta guardada não é devolvida a uma chave que perdeu o âmbito.
+  assertPermission(ctx, "trk.events.create");
   const raw = await req.text();
   let body: unknown;
   try {
