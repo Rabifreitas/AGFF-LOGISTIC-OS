@@ -92,21 +92,24 @@ export async function withIdempotency(
     res.headers.set("Idempotent-Replayed", "true");
     return res;
   }
+  let r: { status: number; body: unknown };
   try {
-    const r = await run();
-    const body = serializable(r.body);
-    if (r.status < 300) {
-      await prisma.apiIdempotencyKey.update({
-        where: { id: reservationId },
-        data: { responseStatus: r.status, responseBody: body },
-      });
-    } else {
-      await prisma.apiIdempotencyKey.delete({ where: { id: reservationId } });
-    }
-    return NextResponse.json(body, { status: r.status });
+    r = await run();
   } catch (e) {
-    // Falhou: liberta a chave para o cliente poder repetir.
+    // Falhou antes de alterar dados: liberta a chave para o cliente poder repetir.
     await prisma.apiIdempotencyKey.delete({ where: { id: reservationId } }).catch(() => undefined);
     throw e;
   }
+  const body = serializable(r.body);
+  if (r.status < 300) {
+    // A alteração já está confirmada: se gravar a resposta falhar, a chave fica reservada (409) e nunca é
+    // libertada, para que uma repetição não duplique o efeito.
+    await prisma.apiIdempotencyKey.update({
+      where: { id: reservationId },
+      data: { responseStatus: r.status, responseBody: body },
+    });
+  } else {
+    await prisma.apiIdempotencyKey.delete({ where: { id: reservationId } });
+  }
+  return NextResponse.json(body, { status: r.status });
 }
