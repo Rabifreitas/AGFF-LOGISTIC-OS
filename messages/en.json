@@ -998,6 +998,7 @@
       "toPickup": "to pickup",
       "currentTrip": "Current trip",
       "shipper": "Shipper",
+      "scheduledPickup": "Scheduled pickup",
       "navigate": "Open in maps",
       "arrive": "Arrived at pickup",
       "pickUp": "Cargo loaded — start trip",

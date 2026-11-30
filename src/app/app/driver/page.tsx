@@ -67,6 +67,12 @@ export default async function DriverPage() {
                 </a>
               )}
             </div>
+            {home.trip.scheduledFor && (
+              <p className="text-sm">
+                <span className="text-xs text-slate-400">{t("odf.driverApp.scheduledPickup")}: </span>
+                <span className="font-semibold">{formatDateTime(home.trip.scheduledFor, locale)}</span>
+              </p>
+            )}
             <ol className="space-y-3 border-l-2 border-dashed border-slate-600 pl-4 text-sm">
               {[
                 ["pickup", home.trip.pickupLabel, home.trip.pickupAddress, home.trip.pickupLat, home.trip.pickupLng],
@@ -117,6 +123,9 @@ export default async function DriverPage() {
               weightKg: home.offer.request.weightKg === null ? null : Number(home.offer.request.weightKg),
               containerType: home.offer.request.containerType,
               stevedores: home.offer.request.stevedores,
+              scheduledFor: home.offer.request.scheduledFor
+                ? formatDateTime(home.offer.request.scheduledFor, locale)
+                : null,
             }}
           />
         ) : (
