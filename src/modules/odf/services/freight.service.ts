@@ -786,6 +786,20 @@ async function completeStep(
       longitude: location?.lng ?? null,
     },
   });
+  if (step === "pickUp") await applyShipmentTransition(tx, actor, request.shipmentId, "dispatch");
+  if (step === "deliver") await applyShipmentTransition(tx, actor, request.shipmentId, "deliver");
+  const { count } = await tx.freightRequest.updateMany({
+    where: { id: request.id, status: def.from },
+    data: { status: def.to, ...(step === "deliver" ? { deliveredAt: now } : {}) },
+  });
+  if (count !== 1) throw new InvalidStateError("shp.concurrentChange");
+  await recordAudit(tx, actor, {
+    action: `freight.${step}`,
+    entityType: "FreightRequest",
+    entityId: request.id,
+    before: { status: def.from },
+    after: { status: def.to, source },
+  });
   await emitEvent(tx, {
     organizationId: request.organizationId,
     type: "tracking.event_recorded",
@@ -801,20 +815,6 @@ async function completeStep(
       longitude: event.longitude?.toString() ?? null,
       source: event.source,
     },
-  });
-  if (step === "pickUp") await applyShipmentTransition(tx, actor, request.shipmentId, "dispatch");
-  if (step === "deliver") await applyShipmentTransition(tx, actor, request.shipmentId, "deliver");
-  const { count } = await tx.freightRequest.updateMany({
-    where: { id: request.id, status: def.from },
-    data: { status: def.to, ...(step === "deliver" ? { deliveredAt: now } : {}) },
-  });
-  if (count !== 1) throw new InvalidStateError("shp.concurrentChange");
-  await recordAudit(tx, actor, {
-    action: `freight.${step}`,
-    entityType: "FreightRequest",
-    entityId: request.id,
-    before: { status: def.from },
-    after: { status: def.to, source },
   });
 }
 

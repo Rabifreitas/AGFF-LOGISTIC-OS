@@ -56,6 +56,11 @@ export async function recordTrackingEvent(ctx: ActorContext, shipmentId: string,
       entityId: event.id,
       after: event,
     });
+    if (plan.transition) await assertNotOnFreightTrip(tx, shipmentId);
+    const status = plan.transition
+      ? await applyShipmentTransition(tx, ctx, shipmentId, plan.transition)
+      : shipment.status;
+    // Eventos no fim da transacção (depois dos bloqueios de linha), para uma ordem de bloqueios consistente.
     await emitEvent(tx, {
       organizationId: ctx.organizationId,
       type: "tracking.event_recorded",
@@ -72,10 +77,6 @@ export async function recordTrackingEvent(ctx: ActorContext, shipmentId: string,
         source: event.source,
       },
     });
-    if (plan.transition) await assertNotOnFreightTrip(tx, shipmentId);
-    const status = plan.transition
-      ? await applyShipmentTransition(tx, ctx, shipmentId, plan.transition)
-      : shipment.status;
     return { event, status };
   });
 }
