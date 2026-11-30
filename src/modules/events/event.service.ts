@@ -15,5 +15,6 @@ export async function listOrganizationEvents(ctx: ActorContext, opts: { after?: 
     take: limit,
   });
   const events = rows.map(toEnvelope);
-  return { events, nextCursor: events.length ? events[events.length - 1].sequence : null };
+  const nextCursor = events.length ? events[events.length - 1].sequence : (opts.after?.toString() ?? null);
+  return { events, nextCursor };
 }
