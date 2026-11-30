@@ -231,8 +231,14 @@ export async function startMfaAction(): Promise<void> {
 export async function confirmMfaAction(_: ActionState, formData: FormData): Promise<ActionState> {
   try {
     const ctx = await actor();
-    const codes = await confirmMfaEnrollment(ctx.userId, String(formData.get("code") ?? ""), await getRequestMeta());
-    revalidatePath("/account");
+    const codes = await confirmMfaEnrollment(
+      ctx.userId,
+      String(formData.get("code") ?? ""),
+      await getRequestMeta(),
+      new Date(),
+      { currentCode: String(formData.get("currentCode") ?? "") || undefined, keepSessionId: ctx.sessionId },
+    );
+    // Sem revalidatePath: a página voltaria a renderizar sem o formulário e os códigos (mostrados uma vez) perder-se-iam.
     return { ok: true, message: "mfa.enabled", data: { recoveryCodes: codes } };
   } catch (e) {
     return toActionState(e);

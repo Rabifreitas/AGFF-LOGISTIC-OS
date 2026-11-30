@@ -1252,6 +1252,7 @@
     "code": "Código da app",
     "recoveryTitle": "Códigos de recuperação",
     "recoveryHint": "Guarde estes códigos num local seguro. Cada um só pode ser usado uma vez, e não voltam a ser mostrados.",
+    "savedCodes": "Já guardei os códigos",
     "recoveryLeft": "Códigos de recuperação por usar: {count}",
     "disable": "Desactivar MFA",
     "enabledOn": "Activa desde {date}",

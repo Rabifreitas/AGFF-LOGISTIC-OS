@@ -1,11 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui";
 import { ActionForm, Field } from "@/components/form";
 import { confirmMfaAction, disableMfaAction } from "@/modules/iam/actions";
 
 export function ConfirmMfaForm() {
   const t = useTranslations("mfa");
+  const router = useRouter();
   return (
     <ActionForm action={confirmMfaAction} submitLabel={t("confirm")} variant="gold">
       {(state) => {
@@ -21,6 +24,9 @@ export function ConfirmMfaForm() {
                     <li key={c}>{c}</li>
                   ))}
                 </ul>
+                <Button type="button" variant="secondary" className="mt-3" onClick={() => router.refresh()}>
+                  {t("savedCodes")}
+                </Button>
               </div>
             )}
             {codes.length === 0 && (

@@ -1252,6 +1252,7 @@
     "code": "App code",
     "recoveryTitle": "Recovery codes",
     "recoveryHint": "Store these codes somewhere safe. Each works once, and they will not be shown again.",
+    "savedCodes": "I have saved the codes",
     "recoveryLeft": "Unused recovery codes: {count}",
     "disable": "Turn off MFA",
     "enabledOn": "On since {date}",
