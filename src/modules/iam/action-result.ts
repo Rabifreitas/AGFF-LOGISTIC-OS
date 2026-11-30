@@ -6,6 +6,7 @@ export type ActionState = {
   error?: string;
   fieldErrors?: Record<string, string[]>;
   message?: string;
+  data?: Record<string, unknown>;
 };
 
 export function fromZodError(error: ZodError): ActionState {

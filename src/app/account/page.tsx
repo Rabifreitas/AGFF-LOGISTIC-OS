@@ -5,6 +5,12 @@ import { revokeOtherSessionsAction, revokeSessionAction } from "@/modules/iam/ac
 import { requireActor } from "@/modules/iam/session-context";
 import { listUserAccessLog } from "@/modules/iam/services/access-log.service";
 import { listActiveSessions } from "@/modules/iam/services/session.service";
+import QRCode from "qrcode";
+import { roleRequiresMfa } from "@/modules/iam/mfa-policy";
+import { pendingMfaEnrollment, remainingRecoveryCodes } from "@/modules/iam/services/mfa.service";
+import { prisma } from "@/lib/db";
+import { startMfaAction } from "@/modules/iam/actions";
+import { ConfirmMfaForm, DisableMfaForm } from "./mfa-section";
 import { PasswordForm } from "./password-form";
 
 export async function generateMetadata() {
@@ -12,11 +18,20 @@ export async function generateMetadata() {
   return { title: t("account") };
 }
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ mfa?: string }> }) {
   const ctx = await requireActor();
   const t = await getTranslations();
   const locale = await getLocale();
-  const [sessions, accessLog] = await Promise.all([listActiveSessions(ctx.userId), listUserAccessLog(ctx.userId, 30)]);
+  const { mfa: mfaParam } = await searchParams;
+  const [sessions, accessLog, user, pending, recoveryLeft] = await Promise.all([
+    listActiveSessions(ctx.userId),
+    listUserAccessLog(ctx.userId, 30),
+    prisma.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { mfaEnabled: true, mfaEnabledAt: true } }),
+    pendingMfaEnrollment(ctx.userId),
+    remainingRecoveryCodes(ctx.userId),
+  ]);
+  const qr = pending && !user.mfaEnabled ? await QRCode.toDataURL(pending.uri, { margin: 1, width: 192 }) : null;
+  const mfaMandatory = roleRequiresMfa(ctx.roleKey);
   return (
     <>
       <PageHeader title={t("account.title")} description={`${ctx.name} · ${ctx.email}`} />
@@ -25,10 +40,43 @@ export default async function AccountPage() {
         <PasswordForm />
       </Card>
       <Card className="mb-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-navy-900 font-semibold">{t("account.mfa")}</h2>
-          <Badge tone="yellow">{t("account.mfaPending")}</Badge>
+        <div id="mfa" className="mb-3 flex items-center justify-between">
+          <h2 className="text-navy-900 font-semibold">{t("mfa.title")}</h2>
+          <Badge tone={user.mfaEnabled ? "green" : "yellow"}>
+            {user.mfaEnabled ? t("mfa.enabled") : t("mfa.disabled")}
+          </Badge>
         </div>
+        {(ctx.mfaSetupRequired || mfaParam === "required") && !user.mfaEnabled && (
+          <p role="alert" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {t("mfa.required")}
+          </p>
+        )}
+        {user.mfaEnabled ? (
+          <div className="space-y-3 text-sm">
+            {user.mfaEnabledAt && <p>{t("mfa.enabledOn", { date: formatDateTime(user.mfaEnabledAt, locale) })}</p>}
+            <p>{t("mfa.recoveryLeft", { count: recoveryLeft })}</p>
+            {!mfaMandatory && <DisableMfaForm />}
+          </div>
+        ) : (
+          <div className="space-y-3 text-sm">
+            <p className="text-gray-600">{t("mfa.intro")}</p>
+            {pending && qr ? (
+              <>
+                <p>{t("mfa.scan")}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qr} alt="QR code" width={192} height={192} className="rounded border" />
+                <code className="block font-mono text-xs break-all" data-testid="mfa-secret">
+                  {pending.secret}
+                </code>
+                <ConfirmMfaForm />
+              </>
+            ) : (
+              <form action={startMfaAction}>
+                <Button variant="gold">{t("mfa.start")}</Button>
+              </form>
+            )}
+          </div>
+        )}
       </Card>
       <Card className="mb-6">
         <div className="mb-4 flex items-center justify-between">

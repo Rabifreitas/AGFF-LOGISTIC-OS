@@ -135,8 +135,12 @@
       "account_disabled": "Conta desactivada.",
       "temporarily_locked": "Demasiadas tentativas falhadas. Tente novamente dentro de 15 minutos.",
       "no_active_membership": "Não tem nenhuma associação activa a uma empresa.",
-      "credentials": "Email ou password inválidos."
-    }
+      "credentials": "Email ou password inválidos.",
+      "mfa_required": "Esta conta tem verificação em dois passos. Introduza o código.",
+      "mfa_invalid": "Código de verificação inválido."
+    },
+    "mfaCode": "Código de verificação",
+    "mfaHint": "Introduza o código de 6 dígitos da sua app de autenticação, ou um código de recuperação."
   },
   "register": {
     "title": "Registar empresa",
@@ -281,6 +285,7 @@
     "OTHER": "Outro"
   },
   "roles": {
+    "SERVICE_ACCOUNT": "Conta de serviço (API)",
     "SUPER_ADMIN": "Super Administrador",
     "PLATFORM_OPERATIONS": "Operações da Plataforma",
     "COMPANY_ADMIN": "Administrador da Empresa",
@@ -397,7 +402,8 @@
       "WAREHOUSE": "Armazém",
       "OTHER": "Outro"
     },
-    "provider": "Perfil de prestador"
+    "provider": "Perfil de prestador",
+    "api": "API"
   },
   "audit": {
     "title": "Auditoria",
@@ -1232,6 +1238,53 @@
           "p": "Pode pedir acesso, rectificação ou eliminação dos seus dados, nos termos da Lei n.º 22/11 de Angola, contactando a AGFF."
         }
       ]
+    }
+  },
+  "mfa": {
+    "title": "Verificação em dois passos (MFA)",
+    "enabled": "Activa",
+    "disabled": "Inactiva",
+    "required": "O seu perfil exige verificação em dois passos. Active-a para continuar.",
+    "intro": "Use uma app de autenticação (Google Authenticator, Microsoft Authenticator, Authy) para gerar códigos de 6 dígitos.",
+    "start": "Activar MFA",
+    "scan": "Leia este QR code na app, ou introduza a chave manualmente:",
+    "confirm": "Confirmar",
+    "code": "Código da app",
+    "recoveryTitle": "Códigos de recuperação",
+    "recoveryHint": "Guarde estes códigos num local seguro. Cada um só pode ser usado uma vez, e não voltam a ser mostrados.",
+    "savedCodes": "Já guardei os códigos",
+    "recoveryLeft": "Códigos de recuperação por usar: {count}",
+    "disable": "Desactivar MFA",
+    "enabledOn": "Activa desde {date}",
+    "errors": {
+      "noPending": "Comece a activação primeiro.",
+      "invalidCode": "Código inválido.",
+      "notEnabled": "O MFA não está activo.",
+      "currentCodeRequired": "Introduza um código do autenticador actual (ou de recuperação) para o substituir.",
+      "requiredByRole": "O seu perfil exige MFA; não pode desactivá-lo."
+    }
+  },
+  "api": {
+    "title": "Credenciais de API",
+    "intro": "Ligue sistemas externos (ERP, telemática, parceiros) à API v1. Cada credencial só vê os dados desta empresa e só tem os âmbitos escolhidos.",
+    "create": "Criar credencial",
+    "name": "Nome",
+    "expiresInDays": "Expira em (dias, 0 = nunca)",
+    "scopes": "Âmbitos",
+    "tokenTitle": "Chave de API criada",
+    "tokenHint": "Copie-a agora. Por segurança não volta a ser mostrada.",
+    "created": "Credencial criada.",
+    "empty": "Ainda não há credenciais de API.",
+    "key": "Chave",
+    "lastUsed": "Último uso",
+    "status": "Estado",
+    "active": "Activa",
+    "revoked": "Revogada",
+    "expired": "Expirada",
+    "revoke": "Revogar",
+    "errors": {
+      "name": "O nome deve ter entre 2 e 80 caracteres.",
+      "scopes": "Escolha pelo menos um âmbito válido."
     }
   }
 }

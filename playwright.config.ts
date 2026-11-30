@@ -15,6 +15,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { APP_URL: `http://localhost:${PORT}` },
+    // MFA obrigatório desligado nos fluxos E2E (coberto pelos testes de integração).
+    env: { APP_URL: `http://localhost:${PORT}`, MFA_REQUIRED_ROLES: process.env.MFA_REQUIRED_ROLES ?? "none" },
   },
 });

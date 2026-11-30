@@ -135,8 +135,12 @@
       "account_disabled": "Account disabled.",
       "temporarily_locked": "Too many failed attempts. Try again in 15 minutes.",
       "no_active_membership": "You have no active company membership.",
-      "credentials": "Invalid email or password."
-    }
+      "credentials": "Invalid email or password.",
+      "mfa_required": "This account uses two-step verification. Enter the code.",
+      "mfa_invalid": "Invalid verification code."
+    },
+    "mfaCode": "Verification code",
+    "mfaHint": "Enter the 6-digit code from your authenticator app, or a recovery code."
   },
   "register": {
     "title": "Register company",
@@ -281,6 +285,7 @@
     "OTHER": "Other"
   },
   "roles": {
+    "SERVICE_ACCOUNT": "Service account (API)",
     "SUPER_ADMIN": "Super Administrator",
     "PLATFORM_OPERATIONS": "Platform Operations",
     "COMPANY_ADMIN": "Company Administrator",
@@ -397,7 +402,8 @@
       "WAREHOUSE": "Warehouse",
       "OTHER": "Other"
     },
-    "provider": "Provider profile"
+    "provider": "Provider profile",
+    "api": "API"
   },
   "audit": {
     "title": "Audit log",
@@ -1232,6 +1238,53 @@
           "p": "You may request access, correction or deletion of your data under Angola Law 22/11 by contacting AGFF."
         }
       ]
+    }
+  },
+  "mfa": {
+    "title": "Two-step verification (MFA)",
+    "enabled": "On",
+    "disabled": "Off",
+    "required": "Your role requires two-step verification. Turn it on to continue.",
+    "intro": "Use an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) to generate 6-digit codes.",
+    "start": "Turn on MFA",
+    "scan": "Scan this QR code in the app, or enter the key manually:",
+    "confirm": "Confirm",
+    "code": "App code",
+    "recoveryTitle": "Recovery codes",
+    "recoveryHint": "Store these codes somewhere safe. Each works once, and they will not be shown again.",
+    "savedCodes": "I have saved the codes",
+    "recoveryLeft": "Unused recovery codes: {count}",
+    "disable": "Turn off MFA",
+    "enabledOn": "On since {date}",
+    "errors": {
+      "noPending": "Start the setup first.",
+      "invalidCode": "Invalid code.",
+      "notEnabled": "MFA is not on.",
+      "currentCodeRequired": "Enter a code from your current authenticator (or a recovery code) to replace it.",
+      "requiredByRole": "Your role requires MFA; it cannot be turned off."
+    }
+  },
+  "api": {
+    "title": "API keys",
+    "intro": "Connect external systems (ERP, telematics, partners) to API v1. Each key only sees this company's data and only has the scopes you choose.",
+    "create": "Create key",
+    "name": "Name",
+    "expiresInDays": "Expires in (days, 0 = never)",
+    "scopes": "Scopes",
+    "tokenTitle": "API key created",
+    "tokenHint": "Copy it now. For security it will not be shown again.",
+    "created": "Key created.",
+    "empty": "No API keys yet.",
+    "key": "Key",
+    "lastUsed": "Last used",
+    "status": "Status",
+    "active": "Active",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "revoke": "Revoke",
+    "errors": {
+      "name": "The name must be 2 to 80 characters.",
+      "scopes": "Choose at least one valid scope."
     }
   }
 }

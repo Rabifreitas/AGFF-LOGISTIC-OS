@@ -1,6 +1,7 @@
 import type { Prisma, ShipmentStatus } from "@prisma/client";
 import { InvalidStateError, NotFoundError } from "@/lib/errors";
 import { recordAudit } from "@/modules/audit/audit.service";
+import { emitEvent, eventSource } from "@/modules/events/outbox";
 import { assertPermission, type ActorContext } from "@/modules/iam/rbac";
 import { ACTIVE_TRIP_STATUSES } from "@/modules/odf/rules";
 import {
@@ -141,6 +142,14 @@ export async function createShipment(ctx: ActorContext, input: ShipmentInput) {
       entityId: created.id,
       after: created,
     });
+    await emitEvent(tx, {
+      organizationId: ctx.organizationId,
+      type: "shipment.created",
+      source: eventSource(ctx),
+      resource: { type: "Shipment", id: created.id },
+      actorUserId: ctx.userId,
+      data: { reference: created.reference, status: created.status, mode: created.mode },
+    });
     return created;
   });
 }
@@ -217,6 +226,14 @@ export async function applyShipmentTransition(tx: Tx, ctx: ActorContext, id: str
     entityId: id,
     before: { status: before.status },
     after: { status: to },
+  });
+  await emitEvent(tx, {
+    organizationId: before.organizationId,
+    type: "shipment.status_changed",
+    source: eventSource(ctx),
+    resource: { type: "Shipment", id },
+    actorUserId: ctx.userId,
+    data: { reference: before.reference, transition, from: before.status, to },
   });
   return to;
 }

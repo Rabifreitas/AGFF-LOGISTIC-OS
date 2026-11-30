@@ -23,8 +23,8 @@ const holder = (role: RoleKey, isPlatform = ROLE_DEFINITIONS[role].scope === "PL
 });
 
 describe("catálogo RBAC", () => {
-  it("define exactamente os 11 perfis da especificação", () => {
-    expect(ROLE_KEYS).toHaveLength(11);
+  it("define os 11 perfis da especificação e a conta de serviço da API", () => {
+    expect(ROLE_KEYS).toHaveLength(12);
     expect(
       Object.values(ROLE_DEFINITIONS)
         .map((r) => r.name)
@@ -42,6 +42,7 @@ describe("catálogo RBAC", () => {
         "Driver",
         "Customer",
         "Auditor",
+        "Service Account",
       ].sort(),
     );
   });

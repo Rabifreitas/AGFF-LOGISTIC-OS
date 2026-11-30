@@ -56,7 +56,7 @@ erDiagram
     enum status "ACTIVE LOCKED DISABLED"
     int failed_login_attempts
     datetime locked_until
-    bool mfa_enabled "pendente"
+    bool mfa_enabled "TOTP"
   }
   memberships {
     string id PK

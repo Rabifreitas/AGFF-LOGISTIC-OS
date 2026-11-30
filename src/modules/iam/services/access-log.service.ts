@@ -8,7 +8,9 @@ export type AccessEvent =
   | "PASSWORD_RESET_REQUESTED"
   | "PASSWORD_RESET"
   | "PASSWORD_CHANGED"
-  | "SESSION_REVOKED";
+  | "SESSION_REVOKED"
+  | "MFA_ENABLED"
+  | "MFA_DISABLED";
 
 export async function recordAccess(entry: {
   userId?: string | null;

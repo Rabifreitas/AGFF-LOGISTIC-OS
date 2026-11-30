@@ -14,6 +14,9 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "UserInvite",
   "Notification",
   "AuditLog",
+  // Fase A
+  "ApiClient",
+  "OutboxEvent",
   // Fase 2
   "Partner",
   "PartnerVerification",

@@ -31,6 +31,8 @@ export const PERMISSIONS = {
   "iam.members.update": "Alterar perfil de utilizadores",
   "iam.members.suspend": "Suspender/reactivar utilizadores da empresa",
   "iam.roles.read": "Ver perfis e permissões",
+  "iam.api_clients.manage": "Gerir credenciais de API e contas de serviço da empresa",
+  "integrations.events.read": "Ler o feed de eventos da empresa (API v1)",
 
   // Transversal
   "audit.read": "Ver audit log da empresa",
@@ -84,6 +86,7 @@ export const ROLE_KEYS = [
   "DRIVER",
   "CUSTOMER",
   "AUDITOR",
+  "SERVICE_ACCOUNT",
 ] as const;
 
 export type RoleKey = (typeof ROLE_KEYS)[number];
@@ -96,6 +99,14 @@ export type RoleDefinition = {
   description: string;
   permissions: readonly Permission[];
 };
+
+/** Permissões que uma credencial de API pode receber (âmbitos). */
+export const API_SCOPES = [
+  "tms.shipments.read",
+  "trk.events.read",
+  "trk.events.create",
+  "integrations.events.read",
+] as const satisfies readonly Permission[];
 
 const readOnly = ALL_PERMISSIONS.filter(
   (p) => !p.startsWith("platform.") && (p.endsWith(".read") || p === "audit.read"),
@@ -277,9 +288,19 @@ export const ROLE_DEFINITIONS: Record<RoleKey, RoleDefinition> = {
     description: "Acesso só de leitura, incluindo audit log.",
     permissions: readOnly,
   },
+  SERVICE_ACCOUNT: {
+    key: "SERVICE_ACCOUNT",
+    name: "Service Account",
+    scope: "ORGANIZATION",
+    description: "Conta técnica de uma credencial de API. Não atribuível a pessoas.",
+    permissions: API_SCOPES,
+  },
 };
 
-export const ORGANIZATION_ROLE_KEYS = ROLE_KEYS.filter((k) => ROLE_DEFINITIONS[k].scope === "ORGANIZATION");
+/** Perfis atribuíveis a pessoas numa empresa (a conta de serviço só é criada com uma credencial de API). */
+export const ORGANIZATION_ROLE_KEYS = ROLE_KEYS.filter(
+  (k) => ROLE_DEFINITIONS[k].scope === "ORGANIZATION" && k !== "SERVICE_ACCOUNT",
+);
 export const PLATFORM_ROLE_KEYS = ROLE_KEYS.filter((k) => ROLE_DEFINITIONS[k].scope === "PLATFORM");
 
 export function isRoleKey(value: string): value is RoleKey {

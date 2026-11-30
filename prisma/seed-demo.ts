@@ -50,7 +50,7 @@ const DRIVERS: { company: "t1" | "t2"; name: string; plate: string; category: st
 ];
 
 async function context(userId: string, organizationId: string) {
-  const ctx = await loadActorContext(userId, organizationId);
+  const ctx = await loadActorContext(userId, organizationId, { enforceMfa: false });
   if (!ctx) throw new Error(`no context for ${userId}`);
   return ctx;
 }

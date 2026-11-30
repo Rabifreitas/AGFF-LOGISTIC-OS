@@ -16,6 +16,7 @@ export default async function OrganizationLayout({ children }: { children: React
     },
     { href: "/app/organization/settings", label: t("settings"), show: true },
     { href: "/app/organization/provider", label: t("provider"), show: hasPermission(ctx, "mkt.provider.manage") },
+    { href: "/app/organization/api", label: t("api"), show: hasPermission(ctx, "iam.api_clients.manage") },
   ];
   return (
     <>

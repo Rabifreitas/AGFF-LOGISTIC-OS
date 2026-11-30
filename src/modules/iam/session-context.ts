@@ -40,9 +40,16 @@ export async function requireActor(): Promise<ActorContext> {
   return ctx;
 }
 
+/** Para áreas operacionais (/app, /admin): exige também o MFA quando o perfil o obriga. */
+export async function requireMfaCompliantActor(): Promise<ActorContext> {
+  const ctx = await requireActor();
+  if (ctx.mfaSetupRequired) redirect("/account?mfa=required");
+  return ctx;
+}
+
 /** Para páginas da área empresarial: exige organização activa. */
 export async function requireActiveOrgActor(): Promise<ActorContext> {
-  const ctx = await requireActor();
+  const ctx = await requireMfaCompliantActor();
   if (ctx.organizationStatus !== "ACTIVE") redirect("/app/pending");
   return ctx;
 }

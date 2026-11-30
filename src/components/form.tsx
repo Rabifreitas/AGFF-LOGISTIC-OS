@@ -35,6 +35,7 @@ export function ActionForm({
   className,
   resetOnSuccess,
   variant,
+  hideSubmit,
 }: {
   action: Action;
   children: (state: ActionState) => ReactNode;
@@ -42,6 +43,7 @@ export function ActionForm({
   className?: string;
   resetOnSuccess?: boolean;
   variant?: "primary" | "gold" | "danger" | "secondary";
+  hideSubmit?: (state: ActionState) => boolean;
 }) {
   const [state, formAction] = useActionState(action, {});
   const msg = useMsg();
@@ -62,7 +64,7 @@ export function ActionForm({
         </p>
       )}
       {children(state)}
-      <SubmitButton variant={variant}>{submitLabel}</SubmitButton>
+      {!hideSubmit?.(state) && <SubmitButton variant={variant}>{submitLabel}</SubmitButton>}
     </form>
   );
 }

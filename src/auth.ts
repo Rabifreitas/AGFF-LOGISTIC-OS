@@ -30,11 +30,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login" },
   providers: [
     Credentials({
-      credentials: { email: {}, password: {} },
+      credentials: { email: {}, password: {}, code: {} },
       async authorize(credentials, request) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) throw new LoginError("invalid_credentials");
-        const result = await authenticate(parsed.data.email, parsed.data.password, metaFrom(request));
+        const result = await authenticate(
+          parsed.data.email,
+          parsed.data.password,
+          metaFrom(request),
+          parsed.data.code || undefined,
+        );
         if (!result.ok) throw new LoginError(result.code);
         return { id: result.user.id, email: result.user.email, name: result.user.name, sessionId: result.sessionId };
       },

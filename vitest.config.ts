@@ -28,7 +28,14 @@ export default defineConfig({
           include: ["tests/integration/**/*.test.ts"],
           environment: "node",
           globalSetup: ["tests/integration/global-setup.ts"],
-          env: { DATABASE_URL: testDatabaseUrl, NODE_ENV: "test", MAIL_TRANSPORT: "memory" },
+          // MFA obrigatório testado explicitamente em core-auth.test.ts; desligado nos restantes fluxos.
+          env: {
+            DATABASE_URL: testDatabaseUrl,
+            NODE_ENV: "test",
+            MAIL_TRANSPORT: "memory",
+            MFA_REQUIRED_ROLES: "none",
+            AUTH_SECRET: process.env.AUTH_SECRET || "test-auth-secret",
+          },
           testTimeout: 30_000,
           hookTimeout: 60_000,
         },
