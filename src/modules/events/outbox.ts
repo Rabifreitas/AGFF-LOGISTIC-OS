@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { sanitizeForAudit } from "@/modules/audit/audit.service";
 
 type OutboxWriter = {
+  $executeRaw: (query: TemplateStringsArray, ...values: unknown[]) => Promise<number>;
   outboxEvent: { create: (args: { data: Prisma.OutboxEventUncheckedCreateInput }) => Promise<unknown> };
 };
 
@@ -21,6 +22,11 @@ export type DomainEvent = {
 
 /** Transactional Outbox: chamar com o mesmo `tx` da alteração de domínio, para o evento existir sse a alteração existir. */
 export async function emitEvent(tx: OutboxWriter, event: DomainEvent) {
+  // Serializa por organização até ao commit: as transacções confirmam pela ordem de `sequence`, por isso um
+  // consumidor que avança o cursor nunca salta um evento que ainda estava por confirmar.
+  if (event.organizationId) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`outbox:${event.organizationId}`}))`;
+  }
   await tx.outboxEvent.create({
     data: {
       organizationId: event.organizationId,
