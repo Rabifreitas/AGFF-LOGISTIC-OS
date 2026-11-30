@@ -4,6 +4,7 @@ import type { FreightRequestStatus, Prisma, VehicleCategory } from "@prisma/clie
 import { prisma } from "@/lib/db";
 import { ForbiddenError, InvalidStateError, NotFoundError } from "@/lib/errors";
 import { recordAudit } from "@/modules/audit/audit.service";
+import { emitEvent, eventSource } from "@/modules/events/outbox";
 import { assertPermission, hasPermission, type ActorContext } from "@/modules/iam/rbac";
 import { isProviderActive } from "@/modules/mkt/auction-rules";
 import { ensureMarketplacePartner } from "@/modules/mkt/services/marketplace-partner";
@@ -677,6 +678,19 @@ async function acceptOffer(ctx: ActorContext, offerId: string, shipperOrganizati
         createdById: request.createdById,
       },
     });
+    await emitEvent(tx, {
+      organizationId: shipperOrganizationId,
+      type: "shipment.created",
+      source: eventSource(ctx),
+      resource: { type: "Shipment", id: shipment.id },
+      actorUserId: ctx.userId,
+      data: {
+        reference: shipment.reference,
+        status: shipment.status,
+        mode: shipment.mode,
+        freightRequestId: request.id,
+      },
+    });
     const stop = (
       sequence: number,
       type: "PICKUP" | "DELIVERY",
@@ -760,7 +774,7 @@ async function completeStep(
   const def = TRIP_STEPS[step];
   if (request.status !== def.from || !request.shipmentId) throw new InvalidStateError("odf.errors.invalidStep");
   const now = new Date();
-  await tx.trackingEvent.create({
+  const event = await tx.trackingEvent.create({
     data: {
       organizationId: request.organizationId,
       shipmentId: request.shipmentId,
@@ -770,6 +784,22 @@ async function completeStep(
       reportedById: actor.userId,
       latitude: location?.lat ?? null,
       longitude: location?.lng ?? null,
+    },
+  });
+  await emitEvent(tx, {
+    organizationId: request.organizationId,
+    type: "tracking.event_recorded",
+    occurredAt: now,
+    source: eventSource(actor),
+    resource: { type: "Shipment", id: request.shipmentId },
+    actorUserId: actor.userId,
+    data: {
+      trackingEventId: event.id,
+      code: event.code,
+      description: event.description,
+      latitude: event.latitude?.toString() ?? null,
+      longitude: event.longitude?.toString() ?? null,
+      source: event.source,
     },
   });
   if (step === "pickUp") await applyShipmentTransition(tx, actor, request.shipmentId, "dispatch");

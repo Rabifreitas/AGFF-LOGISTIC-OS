@@ -120,9 +120,7 @@ export async function authenticateApiKey(
     ? await loadActorContext(client.createdById, client.organizationId, { enforceMfa: false })
     : null;
   const scopes = new Set(client.scopes);
-  const permissions = new Set(
-    [...ctx.permissions].filter((p) => scopes.has(p) && issuer?.permissions.has(p) === true),
-  );
+  const permissions = new Set([...ctx.permissions].filter((p) => scopes.has(p) && issuer?.permissions.has(p) === true));
   if (!client.lastUsedAt || now.getTime() - client.lastUsedAt.getTime() > 60_000) {
     await prisma.apiClient.update({ where: { id: client.id }, data: { lastUsedAt: now } });
   }
