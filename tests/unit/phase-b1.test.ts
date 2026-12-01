@@ -48,7 +48,11 @@ describe("estados PRD da expedição", () => {
     expect(nextShipmentStatus("DRAFT", "hold")).toBeNull();
     expect(nextShipmentStatus("DELIVERED", "hold")).toBeNull();
     expect(nextShipmentStatus("ON_HOLD", "dispatch")).toBeNull();
-    expect(nextShipmentStatus("ON_HOLD", "cancel")).toBe("CANCELLED");
+    expect(nextShipmentStatus("ON_HOLD", "cancel", "CONFIRMED")).toBe("CANCELLED");
+    expect(nextShipmentStatus("EXCEPTION", "cancel", "BOOKED")).toBe("CANCELLED");
+    // Suspender depois da recolha não reabre o cancelamento.
+    expect(nextShipmentStatus("ON_HOLD", "cancel", "IN_TRANSIT")).toBeNull();
+    expect(availableShipmentTransitions("EXCEPTION", "PICKUP")).toEqual(["resume"]);
   });
 
   it("exige motivo para suspender, excepção e disputa", () => {
@@ -81,6 +85,7 @@ describe("provas de recolha e entrega", () => {
     recipientCodeVerified: false,
     signatureDataUrl: null,
     photoDocumentId: "d1",
+    photoVersionId: "v1",
     latitude: -8.83,
     longitude: 13.23,
     accuracyM: 10,

@@ -98,13 +98,20 @@ export function nextShipmentStatus(
   resumeStatus: ShipmentStatus | null = null,
 ): ShipmentStatus | null {
   if (!canTransitionShipment(from, t)) return null;
+  if (t === "cancel" && (from === "ON_HOLD" || from === "EXCEPTION")) {
+    // Depois da recolha a carga já saiu: suspensa ou em excepção, não se cancela.
+    return resumeStatus === "BOOKED" || resumeStatus === "CONFIRMED" ? "CANCELLED" : null;
+  }
   const to = TRANSITIONS[t].to;
   if (to !== "RESUME") return to;
   return resumeStatus && INTERRUPTIBLE.includes(resumeStatus) ? resumeStatus : null;
 }
 
-export function availableShipmentTransitions(from: ShipmentStatus): ShipmentTransition[] {
-  return SHIPMENT_TRANSITIONS.filter((t) => canTransitionShipment(from, t));
+export function availableShipmentTransitions(
+  from: ShipmentStatus,
+  resumeStatus: ShipmentStatus | null = null,
+): ShipmentTransition[] {
+  return SHIPMENT_TRANSITIONS.filter((t) => nextShipmentStatus(from, t, resumeStatus) !== null);
 }
 
 export function isShipmentEditable(status: ShipmentStatus) {

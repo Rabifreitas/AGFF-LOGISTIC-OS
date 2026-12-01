@@ -102,7 +102,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           <TransitionButtons
             action={transitionShipmentAction}
             fields={{ id: s.id }}
-            transitions={availableShipmentTransitions(s.status)}
+            transitions={availableShipmentTransitions(s.status, s.resumeStatus)}
             labelPrefix="shp.transition"
             danger={["cancel", "reportException", "dispute"]}
             reasonFor={[...REASON_REQUIRED_TRANSITIONS]}
