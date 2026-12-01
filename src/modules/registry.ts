@@ -78,6 +78,14 @@ export const MODULES: ModuleEntry[] = [
     status: "active",
   },
   {
+    code: "OPS",
+    key: "operations",
+    href: "/app/operations",
+    permission: "tms.operations.read",
+    phase: 2,
+    status: "active",
+  },
+  {
     code: "SHP",
     key: "shipments",
     href: "/app/shipments",

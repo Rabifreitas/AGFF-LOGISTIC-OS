@@ -19,9 +19,16 @@ const STATUSES: ShipmentStatus[] = [
   "REQUESTED",
   "QUOTED",
   "BOOKED",
+  "CONFIRMED",
+  "PICKUP",
   "IN_TRANSIT",
   "AT_CUSTOMS",
+  "ARRIVED",
   "DELIVERED",
+  "CLOSED",
+  "ON_HOLD",
+  "EXCEPTION",
+  "DISPUTED",
   "CANCELLED",
 ];
 

@@ -1,0 +1,108 @@
+// Fase B1 — operações logísticas com várias partes e provas de recolha/entrega.
+
+enum OperationStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum OperationPartyRole {
+  SHIPPER
+  CONSIGNEE
+  CARRIER
+  FORWARDER
+  CUSTOMS_BROKER
+  AGENT
+  INSURER
+  OTHER
+}
+
+enum OperationPartyStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  REVOKED
+}
+
+enum ProofKind {
+  PICKUP
+  DELIVERY
+}
+
+/// Operação logística: agrupa embarques e é partilhada explicitamente com outras organizações.
+model LogisticsOperation {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  reference      String
+  title          String
+  description    String?
+  status         OperationStatus  @default(OPEN)
+  createdById    String?          @map("created_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  shipments      Shipment[]
+  parties        OperationParty[]
+
+  @@unique([organizationId, reference])
+  @@index([organizationId, status])
+  @@map("logistics_operations")
+}
+
+/// Organização convidada para uma operação. Só vê a operação depois de aceitar; o dono pode revogar.
+model OperationParty {
+  id                  String               @id @default(cuid())
+  /// Organização dona da operação (âmbito do tenant).
+  organizationId      String               @map("organization_id")
+  operationId         String               @map("operation_id")
+  partyOrganizationId String               @map("party_organization_id")
+  role                OperationPartyRole
+  status              OperationPartyStatus @default(INVITED)
+  invitedById         String?              @map("invited_by_id")
+  respondedById       String?              @map("responded_by_id")
+  respondedAt         DateTime?            @map("responded_at")
+  revokedAt           DateTime?            @map("revoked_at")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  organization        Organization         @relation("OperationPartyOwner", fields: [organizationId], references: [id], onDelete: Cascade)
+  partyOrganization   Organization         @relation("OperationPartyMember", fields: [partyOrganizationId], references: [id], onDelete: Cascade)
+  operation           LogisticsOperation   @relation(fields: [operationId], references: [id], onDelete: Cascade)
+
+  @@unique([operationId, partyOrganizationId])
+  @@index([partyOrganizationId, status])
+  @@map("operation_parties")
+}
+
+/// Prova de recolha ou entrega. Append-only (trigger na base de dados); correcções são novas provas.
+model ShipmentProof {
+  id                    String           @id @default(cuid())
+  organizationId        String           @map("organization_id")
+  shipmentId            String           @map("shipment_id")
+  kind                  ProofKind
+  source                String           @default("MANUAL")
+  recordedById          String?          @map("recorded_by_id")
+  driverUserId          String?          @map("driver_user_id")
+  recipientName         String?          @map("recipient_name")
+  recipientCodeVerified Boolean          @default(false) @map("recipient_code_verified")
+  signatureDataUrl      String?          @map("signature_data_url")
+  photoDocumentId       String?          @map("photo_document_id")
+  photoVersionId        String?          @map("photo_version_id")
+  latitude              Decimal?         @db.Decimal(9, 6)
+  longitude             Decimal?         @db.Decimal(9, 6)
+  accuracyM             Int?             @map("accuracy_m")
+  notes                 String?
+  /// Prova anterior que esta corrige (a original nunca é alterada).
+  supersedesId          String?          @map("supersedes_id")
+  occurredAt            DateTime         @map("occurred_at")
+  receivedAt            DateTime         @default(now()) @map("received_at")
+  /// SHA-256 da serialização canónica do conteúdo da prova.
+  contentHash           String           @map("content_hash") @db.Char(64)
+  organization          Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  shipment              Shipment         @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  photoDocument         Document?        @relation(fields: [photoDocumentId], references: [id], onDelete: Restrict)
+  photoVersion          DocumentVersion? @relation(fields: [photoVersionId], references: [id], onDelete: Restrict)
+  supersedes            ShipmentProof?   @relation("ProofCorrection", fields: [supersedesId], references: [id], onDelete: Restrict)
+  corrections           ShipmentProof[]  @relation("ProofCorrection")
+
+  @@index([organizationId, shipmentId])
+  @@map("shipment_proofs")
+}

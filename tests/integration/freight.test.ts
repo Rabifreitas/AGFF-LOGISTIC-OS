@@ -183,6 +183,12 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     expect(done.request.status).toBe("DELIVERED");
     expect(done.trackingEvents.map((e) => e.code)).toEqual(["ARRIVED", "PICKED_UP", "DELIVERED"]);
     expect((await getShipment(Shipper.ctx, shipment.id)).status).toBe("DELIVERED");
+    const proofs = (await getShipment(Shipper.ctx, shipment.id)).proofs;
+    expect(proofs.map((p) => [p.kind, p.source, p.recipientCodeVerified]).sort()).toEqual([
+      ["DELIVERY", "DRIVER_APP", true],
+      ["PICKUP", "DRIVER_APP", false],
+    ]);
+    expect(proofs.every((p) => p.driverUserId === d.userId && /^[0-9a-f]{64}$/.test(p.contentHash))).toBe(true);
 
     await rateRequest(Shipper.ctx, r.id, { rating: 5, comment: null });
     await expect(rateRequest(Shipper.ctx, r.id, { rating: 1, comment: null })).rejects.toThrow();

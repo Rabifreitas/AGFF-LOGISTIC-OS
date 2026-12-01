@@ -50,6 +50,13 @@ enum ShipmentStatus {
   AT_CUSTOMS
   DELIVERED
   CANCELLED
+  CONFIRMED
+  PICKUP
+  ARRIVED
+  CLOSED
+  ON_HOLD
+  EXCEPTION
+  DISPUTED
 }
 
 enum TransportMode {
@@ -190,28 +197,30 @@ model PartnerVerification {
 }
 
 model Shipment {
-  id                String             @id @default(cuid())
-  organizationId    String             @map("organization_id")
+  id                String              @id @default(cuid())
+  organizationId    String              @map("organization_id")
   reference         String
-  status            ShipmentStatus     @default(DRAFT)
-  mode              TransportMode      @default(ROAD)
+  status            ShipmentStatus      @default(DRAFT)
+  /// Estado a retomar depois de ON_HOLD / EXCEPTION.
+  resumeStatus      ShipmentStatus?     @map("resume_status")
+  mode              TransportMode       @default(ROAD)
   incoterm          String?
-  customerPartnerId String?            @map("customer_partner_id")
-  carrierPartnerId  String?            @map("carrier_partner_id")
-  costCenterId      String?            @map("cost_center_id")
-  plannedPickupAt   DateTime?          @map("planned_pickup_at")
-  plannedDeliveryAt DateTime?          @map("planned_delivery_at")
-  currency          String             @default("AOA") @db.Char(3)
-  declaredValue     Decimal?           @map("declared_value") @db.Decimal(20, 2)
+  customerPartnerId String?             @map("customer_partner_id")
+  carrierPartnerId  String?             @map("carrier_partner_id")
+  costCenterId      String?             @map("cost_center_id")
+  plannedPickupAt   DateTime?           @map("planned_pickup_at")
+  plannedDeliveryAt DateTime?           @map("planned_delivery_at")
+  currency          String              @default("AOA") @db.Char(3)
+  declaredValue     Decimal?            @map("declared_value") @db.Decimal(20, 2)
   notes             String?
-  services          LogisticsService[] @default([])
-  createdById       String?            @map("created_by_id")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
-  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  customerPartner   Partner?           @relation("ShipmentCustomer", fields: [customerPartnerId], references: [id], onDelete: SetNull)
-  carrierPartner    Partner?           @relation("ShipmentCarrier", fields: [carrierPartnerId], references: [id], onDelete: SetNull)
-  costCenter        CostCenter?        @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  services          LogisticsService[]  @default([])
+  createdById       String?             @map("created_by_id")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  organization      Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customerPartner   Partner?            @relation("ShipmentCustomer", fields: [customerPartnerId], references: [id], onDelete: SetNull)
+  carrierPartner    Partner?            @relation("ShipmentCarrier", fields: [carrierPartnerId], references: [id], onDelete: SetNull)
+  costCenter        CostCenter?         @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
   stops             ShipmentStop[]
   legs              ShipmentLeg[]
   items             ShipmentItem[]
@@ -221,9 +230,13 @@ model Shipment {
   documents         Document[]
   auctions          Auction[]
   freightRequest    FreightRequest?
+  operationId       String?             @map("operation_id")
+  operation         LogisticsOperation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  proofs            ShipmentProof[]
 
   @@unique([organizationId, reference])
   @@index([organizationId, status])
+  @@index([operationId])
   @@map("shipments")
 }
 
@@ -345,6 +358,7 @@ model Document {
   organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   shipment       Shipment?         @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
   versions       DocumentVersion[]
+  proofs         ShipmentProof[]
 
   @@index([organizationId, type])
   @@index([organizationId, expiresAt])
@@ -353,19 +367,20 @@ model Document {
 }
 
 model DocumentVersion {
-  id             String       @id @default(cuid())
-  organizationId String       @map("organization_id")
-  documentId     String       @map("document_id")
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  documentId     String          @map("document_id")
   version        Int
-  storageKey     String       @map("storage_key")
-  fileName       String       @map("file_name")
-  mimeType       String       @map("mime_type")
-  sizeBytes      Int          @map("size_bytes")
-  checksumSha256 String       @map("checksum_sha256")
-  uploadedById   String?      @map("uploaded_by_id")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  storageKey     String          @map("storage_key")
+  fileName       String          @map("file_name")
+  mimeType       String          @map("mime_type")
+  sizeBytes      Int             @map("size_bytes")
+  checksumSha256 String          @map("checksum_sha256")
+  uploadedById   String?         @map("uploaded_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document       Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  shipmentProofs ShipmentProof[]
 
   @@unique([documentId, version])
   @@index([organizationId])

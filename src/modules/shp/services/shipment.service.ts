@@ -16,6 +16,7 @@ import {
   formatShipmentReference,
   isShipmentEditable,
   nextShipmentStatus,
+  REASON_REQUIRED_TRANSITIONS,
   shipmentTransitionBlocker,
   type ShipmentTransition,
 } from "../shipment-status";
@@ -121,6 +122,11 @@ export async function getShipment(ctx: ActorContext, id: string) {
       items: { orderBy: { id: "asc" } },
       trackingEvents: { orderBy: { occurredAt: "desc" } },
       incidents: { orderBy: { createdAt: "desc" } },
+      proofs: {
+        orderBy: { receivedAt: "desc" },
+        include: { photoVersion: { select: { version: true, fileName: true, checksumSha256: true } } },
+      },
+      operation: { select: { id: true, reference: true, title: true } },
     },
   });
   if (!s) throw new NotFoundError();
@@ -179,7 +185,13 @@ export async function assertNotOnFreightTrip(tx: Tx, shipmentId: string) {
 }
 
 /** Aplica uma transição dentro de uma transacção existente (usado também pelo tracking). */
-export async function applyShipmentTransition(tx: Tx, ctx: ActorContext, id: string, transition: ShipmentTransition) {
+export async function applyShipmentTransition(
+  tx: Tx,
+  ctx: ActorContext,
+  id: string,
+  transition: ShipmentTransition,
+  reason?: string | null,
+) {
   await lockShipment(tx, id);
   const before = await tx.shipment.findUnique({
     where: { id },
@@ -194,8 +206,10 @@ export async function applyShipmentTransition(tx: Tx, ctx: ActorContext, id: str
     },
   });
   if (!before) throw new NotFoundError();
-  const to = nextShipmentStatus(before.status, transition);
+  const to = nextShipmentStatus(before.status, transition, before.resumeStatus);
   if (!to) throw new InvalidStateError("shp.invalidTransition");
+  const why = reason?.trim() || null;
+  if (REASON_REQUIRED_TRANSITIONS.includes(transition) && !why) throw new InvalidStateError("shp.reasonRequired");
   const blocker = shipmentTransitionBlocker(transition, before);
   if (blocker) throw new InvalidStateError(blocker);
   if (
@@ -218,14 +232,18 @@ export async function applyShipmentTransition(tx: Tx, ctx: ActorContext, id: str
     }
   }
   // Guarda optimista: falha se outro pedido mudou o estado entretanto.
-  const { count } = await tx.shipment.updateMany({ where: { id, status: before.status }, data: { status: to } });
+  const interrupting = to === "ON_HOLD" || to === "EXCEPTION";
+  const { count } = await tx.shipment.updateMany({
+    where: { id, status: before.status },
+    data: { status: to, resumeStatus: interrupting ? before.status : null },
+  });
   if (count !== 1) throw new InvalidStateError("shp.concurrentChange");
   await recordAudit(tx, ctx, {
     action: `shipment.${transition}`,
     entityType: "Shipment",
     entityId: id,
     before: { status: before.status },
-    after: { status: to },
+    after: { status: to, ...(why ? { reason: why } : {}) },
   });
   await emitEvent(tx, {
     organizationId: before.organizationId,
@@ -233,16 +251,21 @@ export async function applyShipmentTransition(tx: Tx, ctx: ActorContext, id: str
     source: eventSource(ctx),
     resource: { type: "Shipment", id },
     actorUserId: ctx.userId,
-    data: { reference: before.reference, transition, from: before.status, to },
+    data: { reference: before.reference, transition, from: before.status, to, reason: why },
   });
   return to;
 }
 
-export async function transitionShipment(ctx: ActorContext, id: string, transition: ShipmentTransition) {
+export async function transitionShipment(
+  ctx: ActorContext,
+  id: string,
+  transition: ShipmentTransition,
+  reason?: string | null,
+) {
   assertPermission(ctx, "tms.shipments.manage");
   return tenantDb(ctx.organizationId).$transaction(async (tx) => {
     await assertNotOnFreightTrip(tx, id);
-    return applyShipmentTransition(tx, ctx, id, transition);
+    return applyShipmentTransition(tx, ctx, id, transition, reason);
   });
 }
 
