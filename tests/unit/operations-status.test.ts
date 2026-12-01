@@ -34,7 +34,8 @@ describe("máquina de estados da expedição", () => {
     expect(nextShipmentStatus("DRAFT", "dispatch")).toBeNull();
     expect(nextShipmentStatus("BOOKED", "deliver")).toBeNull();
     expect(nextShipmentStatus("AT_CUSTOMS", "deliver")).toBeNull();
-    for (const s of ["DELIVERED", "CANCELLED"] as ShipmentStatus[]) expect(availableShipmentTransitions(s)).toEqual([]);
+    for (const s of ["CLOSED", "CANCELLED"] as ShipmentStatus[]) expect(availableShipmentTransitions(s)).toEqual([]);
+    expect(availableShipmentTransitions("DELIVERED")).toEqual(["close", "dispute"]);
   });
 
   it("só cancela antes de a carga sair", () => {

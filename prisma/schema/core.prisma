@@ -113,8 +113,12 @@ model Organization {
   incidents        Incident[]
 
   // Fase A
-  apiClients   ApiClient[]
-  outboxEvents OutboxEvent[]
+  apiClients            ApiClient[]
+  outboxEvents          OutboxEvent[]
+  logisticsOperations   LogisticsOperation[]
+  operationPartiesOwned OperationParty[]     @relation("OperationPartyOwner")
+  operationMemberships  OperationParty[]     @relation("OperationPartyMember")
+  shipmentProofs        ShipmentProof[]
 
   @@index([status])
   @@map("organizations")

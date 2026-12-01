@@ -8,6 +8,7 @@ import { emitEvent, eventSource } from "@/modules/events/outbox";
 import { assertPermission, hasPermission, type ActorContext } from "@/modules/iam/rbac";
 import { isProviderActive } from "@/modules/mkt/auction-rules";
 import { ensureMarketplacePartner } from "@/modules/mkt/services/marketplace-partner";
+import { appendShipmentProof } from "@/modules/ops/services/proof.service";
 import { applyShipmentTransition, nextReference } from "@/modules/shp/services/shipment.service";
 import { tenantDb } from "@/modules/tenancy/tenant-db";
 import { bearingDeg } from "../geo";
@@ -766,7 +767,13 @@ async function acceptOffer(ctx: ActorContext, offerId: string, shipperOrganizati
 async function completeStep(
   tx: Tx,
   actor: ActorContext,
-  request: { id: string; status: FreightRequestStatus; shipmentId: string | null; organizationId: string },
+  request: {
+    id: string;
+    status: FreightRequestStatus;
+    shipmentId: string | null;
+    organizationId: string;
+    driverUserId: string | null;
+  },
   step: TripStep,
   location: LocationInput | null,
   source: "DRIVER_APP" | "SHIPPER",
@@ -786,6 +793,32 @@ async function completeStep(
       longitude: location?.lng ?? null,
     },
   });
+  if (step === "pickUp" || step === "deliver") {
+    // A prova fica registada antes da transição, com o estado em que a carga foi recolhida/entregue.
+    await appendShipmentProof(
+      tx,
+      actor,
+      request.organizationId,
+      {
+        shipmentId: request.shipmentId,
+        kind: step === "pickUp" ? "PICKUP" : "DELIVERY",
+        source,
+        driverUserId: request.driverUserId,
+        recipientName: null,
+        // O motorista só entrega depois de validar o código dado pelo expedidor ao destinatário.
+        recipientCodeVerified: step === "deliver" && source === "DRIVER_APP",
+        signatureDataUrl: null,
+        photoDocumentId: null,
+        latitude: location?.lat ?? null,
+        longitude: location?.lng ?? null,
+        accuracyM: null,
+        notes: step === "deliver" && source === "SHIPPER" ? "odf.deliveryConfirmedByShipper" : null,
+        supersedesId: null,
+        occurredAt: now,
+      },
+      now,
+    );
+  }
   if (step === "pickUp") await applyShipmentTransition(tx, actor, request.shipmentId, "dispatch");
   if (step === "deliver") await applyShipmentTransition(tx, actor, request.shipmentId, "deliver");
   const { count } = await tx.freightRequest.updateMany({

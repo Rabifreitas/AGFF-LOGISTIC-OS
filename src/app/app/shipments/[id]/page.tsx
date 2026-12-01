@@ -11,12 +11,19 @@ import { hasPermission } from "@/modules/iam/rbac";
 import { requirePagePermission } from "@/modules/iam/session-context";
 import { itemRowAction, legRowAction, stopRowAction, transitionShipmentAction } from "@/modules/shp/actions";
 import { getShipment } from "@/modules/shp/services/shipment.service";
-import { availableShipmentTransitions, isShipmentEditable } from "@/modules/shp/shipment-status";
+import {
+  REASON_REQUIRED_TRANSITIONS,
+  TRACKABLE_SHIPMENT_STATUSES,
+  availableShipmentTransitions,
+  isShipmentEditable,
+} from "@/modules/shp/shipment-status";
 import { availableIncidentTransitions } from "@/modules/trk/incident-status";
 import { transitionIncidentAction } from "@/modules/trk/actions";
 import { DocumentForm } from "../../documents/forms";
 import { PublishAuctionForm } from "../../auctions/forms";
+import { ProofForm } from "../../operations/forms";
 import { IncidentForm, ItemForm, LegForm, ShipmentForm, StopForm, TrackingEventForm } from "../forms";
+import { canRecordProof } from "@/modules/ops/proof-rules";
 import { shipmentFormOptions } from "../options";
 
 export default async function ShipmentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +37,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   });
   const canManage = hasPermission(ctx, "tms.shipments.manage");
   const editable = canManage && isShipmentEditable(s.status);
-  const canTrack = hasPermission(ctx, "trk.events.create") && ["BOOKED", "IN_TRANSIT", "AT_CUSTOMS"].includes(s.status);
+  const canTrack = hasPermission(ctx, "trk.events.create") && TRACKABLE_SHIPMENT_STATUSES.includes(s.status);
   const canSeeEvents = hasPermission(ctx, "trk.events.read");
   const canSeeIncidents = hasPermission(ctx, "incidents.read");
   const canManageIncidents = hasPermission(ctx, "incidents.manage");
@@ -41,6 +48,9 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   const totalWeight = s.items.reduce((a, i) => a + Number(i.weightKg ?? 0), 0);
   const totalVolume = s.items.reduce((a, i) => a + Number(i.volumeM3 ?? 0), 0);
   const back = `/app/shipments/${s.id}`;
+  const proofKinds = hasPermission(ctx, "tms.proofs.create")
+    ? (["PICKUP", "DELIVERY"] as const).filter((k) => canRecordProof(k, s.status))
+    : [];
 
   const summary: [string, string][] = [
     [t("shp.mode"), t(`shp.modes.${s.mode}`)],
@@ -66,6 +76,15 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
         description={`${t("shp.createdAt")} ${formatDateTime(s.createdAt, locale)}`}
         actions={<Badge tone={statusTone(s.status)}>{t(`status.${s.status}`)}</Badge>}
       />
+      {s.operation && hasPermission(ctx, "tms.operations.read") && (
+        <p className="-mt-4 mb-6 text-sm text-gray-600">
+          {t("ops.operation")}:{" "}
+          <Link href={`/app/operations/${s.operation.id}`} className="font-mono hover:underline">
+            {s.operation.reference}
+          </Link>{" "}
+          · {s.operation.title}
+        </p>
+      )}
       {s.status === "REQUESTED" && hasPermission(ctx, "mkt.auctions.manage") && (
         <Card className="mb-6 border-amber-300">
           <h2 className="text-navy-900 font-semibold">{t("mkt.publishTitle")}</h2>
@@ -85,7 +104,8 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
             fields={{ id: s.id }}
             transitions={availableShipmentTransitions(s.status)}
             labelPrefix="shp.transition"
-            danger={["cancel"]}
+            danger={["cancel", "reportException", "dispute"]}
+            reasonFor={[...REASON_REQUIRED_TRANSITIONS]}
           />
         </div>
       )}
@@ -354,6 +374,65 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               )}
             </Card>
           )}
+
+          <Card>
+            <h2 className="text-navy-900 mb-1 font-semibold">{t("ops.proofs.title")}</h2>
+            <p className="mb-4 text-xs text-gray-500">{t("ops.proofs.immutable")}</p>
+            {s.proofs.length === 0 ? (
+              <p className="mb-4 text-sm text-gray-500">{t("ops.proofs.empty")}</p>
+            ) : (
+              <ul className="mb-4 space-y-3">
+                {s.proofs.map((p) => (
+                  <li key={p.id} className="rounded-md border border-gray-200 p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">{t(`ops.proofs.kinds.${p.kind}`)}</span>
+                      <Badge tone="gray">
+                        {t.has(`ops.proofs.sources.${p.source}`) ? t(`ops.proofs.sources.${p.source}`) : p.source}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-gray-500">{formatDateTime(p.occurredAt, locale)}</p>
+                    {p.recipientName && <p>{p.recipientName}</p>}
+                    {p.recipientCodeVerified && (
+                      <p className="text-xs text-green-800">{t("ops.proofs.codeVerified")}</p>
+                    )}
+                    {p.signatureDataUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.signatureDataUrl} alt={t("ops.proofs.signature")} className="mt-1 h-16 bg-white" />
+                    )}
+                    {p.photoDocumentId && (
+                      <Link
+                        href={`/app/documents/${p.photoDocumentId}`}
+                        className="text-navy-900 text-xs hover:underline"
+                      >
+                        {t("ops.proofs.photo")}
+                      </Link>
+                    )}
+                    {p.latitude && p.longitude && (
+                      <p className="text-xs text-gray-500">
+                        {p.latitude.toString()}, {p.longitude.toString()}
+                      </p>
+                    )}
+                    {p.notes && <p className="text-xs text-gray-700">{t.has(p.notes) ? t(p.notes) : p.notes}</p>}
+                    {p.supersedesId && <p className="text-xs text-amber-700">{t("ops.proofs.correction")}</p>}
+                    <p className="mt-1 truncate font-mono text-[10px] text-gray-400" title={p.contentHash}>
+                      {t("ops.proofs.hash")} {p.contentHash}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {proofKinds.length > 0 && (
+              <ProofForm
+                shipmentId={s.id}
+                kinds={[...proofKinds]}
+                photos={documents.map((d) => ({ value: d.id, label: d.title }))}
+                proofs={s.proofs.map((p) => ({
+                  value: p.id,
+                  label: `${t(`ops.proofs.kinds.${p.kind}`)} · ${formatDateTime(p.occurredAt, locale)}`,
+                }))}
+              />
+            )}
+          </Card>
 
           {canSeeDocuments && (
             <Card>

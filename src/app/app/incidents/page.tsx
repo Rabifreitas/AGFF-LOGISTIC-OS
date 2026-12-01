@@ -25,7 +25,7 @@ export default async function IncidentsPage() {
     listIncidents(ctx),
     canManage && hasPermission(ctx, "tms.shipments.read")
       ? tenantDb(ctx.organizationId).shipment.findMany({
-          where: { status: { notIn: ["DELIVERED", "CANCELLED"] } },
+          where: { status: { notIn: ["DELIVERED", "CLOSED", "CANCELLED"] } },
           select: { id: true, reference: true },
           orderBy: { createdAt: "desc" },
           take: 200,

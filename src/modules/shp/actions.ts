@@ -21,7 +21,7 @@ export async function transitionShipmentAction(_: ActionState, f: FormData) {
   const id = formId(f);
   const t = String(f.get("transition"));
   if (!isShipmentTransition(t)) return { ok: false, error: "errors.invalidState" };
-  return runAction((ctx) => svc.transitionShipment(ctx, id, t), path(id));
+  return runAction((ctx) => svc.transitionShipment(ctx, id, t, String(f.get("reason") ?? "")), path(id));
 }
 
 export async function addStopAction(_: ActionState, f: FormData) {

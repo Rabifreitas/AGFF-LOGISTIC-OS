@@ -272,7 +272,13 @@
     "RESOLVED": "Resolvido",
     "CLOSED": "Fechado",
     "PENDING_REVIEW": "Em revisão",
-    "ARCHIVED": "Arquivado"
+    "ARCHIVED": "Arquivado",
+    "CONFIRMED": "Confirmada",
+    "PICKUP": "Em recolha",
+    "ARRIVED": "Chegou ao destino",
+    "ON_HOLD": "Suspensa",
+    "EXCEPTION": "Excepção",
+    "DISPUTED": "Em disputa"
   },
   "orgType": {
     "PLATFORM": "Plataforma",
@@ -565,7 +571,16 @@
       "enterCustoms": "Entrada na alfândega",
       "clearCustoms": "Desalfandegada",
       "deliver": "Confirmar entrega",
-      "cancel": "Cancelar expedição"
+      "cancel": "Cancelar expedição",
+      "confirm": "Confirmar reserva",
+      "startPickup": "Iniciar recolha",
+      "arrive": "Chegada ao destino",
+      "close": "Fechar operação",
+      "dispute": "Abrir disputa",
+      "resolveDispute": "Resolver disputa",
+      "hold": "Suspender",
+      "reportException": "Reportar excepção",
+      "resume": "Retomar"
     },
     "stops": "Paragens",
     "noStops": "Sem paragens. Adicione pelo menos uma recolha e uma entrega.",
@@ -673,7 +688,8 @@
     "legCarrierModeMismatch": "O transportador da perna não opera esse modo de transporte.",
     "legCarrierNotVerified": "O transportador de uma perna não está verificado ou a verificação expirou.",
     "arrivalBeforeDeparture": "A chegada não pode ser antes da partida.",
-    "lockedByAuction": "A expedição tem um leilão activo. Cancele-o para alterar rota, carga ou pernas."
+    "lockedByAuction": "A expedição tem um leilão activo. Cancele-o para alterar rota, carga ou pernas.",
+    "reasonRequired": "Indique o motivo."
   },
   "trk": {
     "title": "Tracking",
@@ -1164,7 +1180,8 @@
         "error": "Não foi possível activar. Tente novamente.",
         "disabled": "Alertas push ainda não configurados no servidor (piloto)."
       }
-    }
+    },
+    "deliveryConfirmedByShipper": "Entrega confirmada pelo expedidor."
   },
   "pilot": {
     "title": "Piloto fechado em Luanda.",
@@ -1286,5 +1303,108 @@
       "name": "O nome deve ter entre 2 e 80 caracteres.",
       "scopes": "Escolha pelo menos um âmbito válido."
     }
+  },
+  "ops": {
+    "title": "Operações logísticas",
+    "desc": "Agrupe expedições e partilhe-as com outras empresas, só depois de estas aceitarem.",
+    "new": "Nova operação",
+    "created": "Operação criada.",
+    "invited": "Convite enviado.",
+    "titleField": "Título",
+    "description": "Descrição",
+    "own": "As minhas operações",
+    "shared": "Partilhadas comigo",
+    "invitations": "Convites pendentes",
+    "owner": "Dona da operação",
+    "empty": "Ainda não há operações.",
+    "emptyDesc": "Crie uma operação para agrupar expedições e trabalhar com outras empresas.",
+    "shipments": "Expedições",
+    "parties": "Partes",
+    "noShipments": "Sem expedições nesta operação.",
+    "noParties": "Ainda não convidou outras empresas.",
+    "attach": "Adicionar expedição",
+    "invite": "Convidar",
+    "partyNif": "NIF da empresa",
+    "partyRole": "Papel",
+    "inviteHint": "A empresa só vê a operação depois de aceitar o convite, e vê apenas referências e estados das expedições.",
+    "sharedBy": "Partilhada por {org}",
+    "readOnly": "Acesso só de leitura: vê referências e estados, sem moradas, carga nem valores.",
+    "roles": {
+      "SHIPPER": "Expedidor",
+      "CONSIGNEE": "Destinatário",
+      "CARRIER": "Transportadora",
+      "FORWARDER": "Transitário",
+      "CUSTOMS_BROKER": "Despachante",
+      "AGENT": "Agente",
+      "INSURER": "Seguradora",
+      "OTHER": "Outro"
+    },
+    "statuses": {
+      "OPEN": "Aberta",
+      "COMPLETED": "Concluída",
+      "CANCELLED": "Cancelada"
+    },
+    "partyStatuses": {
+      "INVITED": "Convidada",
+      "ACCEPTED": "Aceite",
+      "DECLINED": "Recusou",
+      "REVOKED": "Revogada"
+    },
+    "partyTransition": {
+      "accept": "Aceitar",
+      "decline": "Recusar",
+      "revoke": "Revogar acesso"
+    },
+    "transition": {
+      "complete": "Concluir operação",
+      "cancel": "Cancelar operação",
+      "detach": "Retirar"
+    },
+    "errors": {
+      "notOpen": "A operação já não está aberta.",
+      "shipmentFinal": "A expedição já está fechada ou cancelada.",
+      "shipmentInOtherOperation": "A expedição já pertence a outra operação.",
+      "organizationNotFound": "Não há nenhuma empresa activa com esse NIF.",
+      "selfInvite": "Não pode convidar a sua própria empresa.",
+      "alreadyInvited": "Essa empresa já foi convidada.",
+      "invitationNotPending": "Este convite já não está pendente.",
+      "partyNotActive": "Esta parte já não tem acesso.",
+      "openShipments": "Ainda há expedições por entregar."
+    },
+    "proofs": {
+      "title": "Provas de recolha e entrega",
+      "empty": "Ainda não há provas.",
+      "record": "Registar prova",
+      "recorded": "Prova registada.",
+      "kind": "Tipo",
+      "kinds": {
+        "PICKUP": "Recolha",
+        "DELIVERY": "Entrega"
+      },
+      "recipientName": "Nome de quem recebe",
+      "photo": "Foto / documento (da expedição)",
+      "supersedes": "Corrige a prova",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "codeVerified": "Código de entrega verificado",
+      "signature": "Assinatura",
+      "hash": "SHA-256",
+      "correction": "Correcção",
+      "sources": {
+        "MANUAL": "Manual",
+        "API": "API",
+        "DRIVER_APP": "App do motorista",
+        "SHIPPER": "Expedidor"
+      },
+      "immutable": "As provas não podem ser alteradas. Para corrigir, registe uma nova prova que corrige a anterior.",
+      "errors": {
+        "recipientRequired": "Indique o nome de quem recebe.",
+        "evidenceRequired": "A entrega precisa de assinatura, foto ou código de entrega.",
+        "invalidStatus": "Não pode registar esta prova no estado actual.",
+        "photoNotFound": "Documento não encontrado nesta expedição.",
+        "supersedesNotFound": "Prova a corrigir não encontrada."
+      }
+    },
+    "operation": "Operação"
   }
 }

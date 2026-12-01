@@ -108,7 +108,7 @@ export function Badge({ tone = "gray", children }: { tone?: keyof typeof badgeTo
 }
 
 export function statusTone(status: string): keyof typeof badgeTones {
-  if (["ACTIVE", "ACCEPTED", "APPROVED", "VERIFIED", "DELIVERED", "RESOLVED", "AWARDED"].includes(status))
+  if (["ACTIVE", "ACCEPTED", "APPROVED", "VERIFIED", "DELIVERED", "RESOLVED", "AWARDED", "COMPLETED"].includes(status))
     return "green";
   if (
     [
@@ -122,11 +122,17 @@ export function statusTone(status: string): keyof typeof badgeTones {
       "INVESTIGATING",
       "SUBMITTED",
       "SEARCHING",
+      "INVITED",
     ].includes(status)
   )
     return "yellow";
-  if (["BOOKED", "IN_TRANSIT", "AT_CUSTOMS", "AT_PICKUP", "MEDIUM", "CLOSED"].includes(status)) return "navy";
-  if (["HIGH"].includes(status)) return "gold";
+  if (
+    ["BOOKED", "CONFIRMED", "PICKUP", "IN_TRANSIT", "AT_CUSTOMS", "ARRIVED", "AT_PICKUP", "MEDIUM", "CLOSED"].includes(
+      status,
+    )
+  )
+    return "navy";
+  if (["HIGH", "ON_HOLD", "DISPUTED"].includes(status)) return "gold";
   if (
     [
       "REJECTED",
@@ -137,6 +143,7 @@ export function statusTone(status: string): keyof typeof badgeTones {
       "EXPIRED",
       "CANCELLED",
       "CRITICAL",
+      "EXCEPTION",
       "NO_DRIVERS",
       "DECLINED",
     ].includes(status)

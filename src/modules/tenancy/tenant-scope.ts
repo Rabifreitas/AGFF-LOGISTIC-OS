@@ -36,6 +36,10 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   // Fase 2D (FreightOffer/DriverPresence são lidos pelo motorista via cliente base com filtro explícito)
   "Vehicle",
   "FreightRequest",
+  // Fase B1 (partes convidadas lêem via cliente base com filtro explícito por partyOrganizationId)
+  "LogisticsOperation",
+  "OperationParty",
+  "ShipmentProof",
 ]);
 
 const WHERE_OPERATIONS = new Set([

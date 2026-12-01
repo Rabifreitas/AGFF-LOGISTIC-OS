@@ -272,7 +272,13 @@
     "RESOLVED": "Resolved",
     "CLOSED": "Closed",
     "PENDING_REVIEW": "In review",
-    "ARCHIVED": "Archived"
+    "ARCHIVED": "Archived",
+    "CONFIRMED": "Confirmed",
+    "PICKUP": "At pickup",
+    "ARRIVED": "Arrived",
+    "ON_HOLD": "On hold",
+    "EXCEPTION": "Exception",
+    "DISPUTED": "Disputed"
   },
   "orgType": {
     "PLATFORM": "Platform",
@@ -565,7 +571,16 @@
       "enterCustoms": "Entered customs",
       "clearCustoms": "Cleared customs",
       "deliver": "Confirm delivery",
-      "cancel": "Cancel shipment"
+      "cancel": "Cancel shipment",
+      "confirm": "Confirm booking",
+      "startPickup": "Start pickup",
+      "arrive": "Arrived at destination",
+      "close": "Close",
+      "dispute": "Open dispute",
+      "resolveDispute": "Resolve dispute",
+      "hold": "Put on hold",
+      "reportException": "Report exception",
+      "resume": "Resume"
     },
     "stops": "Stops",
     "noStops": "No stops. Add at least one pickup and one delivery.",
@@ -673,7 +688,8 @@
     "legCarrierModeMismatch": "The leg's carrier doesn't operate that transport mode.",
     "legCarrierNotVerified": "A leg's carrier is not verified or its verification has expired.",
     "arrivalBeforeDeparture": "Arrival can't be before departure.",
-    "lockedByAuction": "The shipment has an active auction. Cancel it to change route, cargo or legs."
+    "lockedByAuction": "The shipment has an active auction. Cancel it to change route, cargo or legs.",
+    "reasonRequired": "Enter a reason."
   },
   "trk": {
     "title": "Tracking",
@@ -1164,7 +1180,8 @@
         "error": "Could not turn on alerts. Try again.",
         "disabled": "Push alerts are not configured on the server yet (pilot)."
       }
-    }
+    },
+    "deliveryConfirmedByShipper": "Delivery confirmed by the shipper."
   },
   "pilot": {
     "title": "Closed pilot in Luanda.",
@@ -1286,5 +1303,108 @@
       "name": "The name must be 2 to 80 characters.",
       "scopes": "Choose at least one valid scope."
     }
+  },
+  "ops": {
+    "title": "Logistics operations",
+    "desc": "Group shipments and share them with other companies, only after they accept.",
+    "new": "New operation",
+    "created": "Operation created.",
+    "invited": "Invitation sent.",
+    "titleField": "Title",
+    "description": "Description",
+    "own": "My operations",
+    "shared": "Shared with me",
+    "invitations": "Pending invitations",
+    "owner": "Operation owner",
+    "empty": "No operations yet.",
+    "emptyDesc": "Create an operation to group shipments and work with other companies.",
+    "shipments": "Shipments",
+    "parties": "Parties",
+    "noShipments": "No shipments in this operation.",
+    "noParties": "You haven't invited other companies yet.",
+    "attach": "Add shipment",
+    "invite": "Invite",
+    "partyNif": "Company NIF",
+    "partyRole": "Role",
+    "inviteHint": "The company only sees the operation after accepting, and only sees shipment references and statuses.",
+    "sharedBy": "Shared by {org}",
+    "readOnly": "Read-only access: references and statuses only, no addresses, cargo or values.",
+    "roles": {
+      "SHIPPER": "Shipper",
+      "CONSIGNEE": "Consignee",
+      "CARRIER": "Carrier",
+      "FORWARDER": "Forwarder",
+      "CUSTOMS_BROKER": "Customs broker",
+      "AGENT": "Agent",
+      "INSURER": "Insurer",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "partyStatuses": {
+      "INVITED": "Invited",
+      "ACCEPTED": "Accepted",
+      "DECLINED": "Declined",
+      "REVOKED": "Revoked"
+    },
+    "partyTransition": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "revoke": "Revoke access"
+    },
+    "transition": {
+      "complete": "Complete operation",
+      "cancel": "Cancel operation",
+      "detach": "Remove"
+    },
+    "errors": {
+      "notOpen": "The operation is no longer open.",
+      "shipmentFinal": "The shipment is already closed or cancelled.",
+      "shipmentInOtherOperation": "The shipment already belongs to another operation.",
+      "organizationNotFound": "No active company has that NIF.",
+      "selfInvite": "You can't invite your own company.",
+      "alreadyInvited": "That company has already been invited.",
+      "invitationNotPending": "This invitation is no longer pending.",
+      "partyNotActive": "This party no longer has access.",
+      "openShipments": "Some shipments are not delivered yet."
+    },
+    "proofs": {
+      "title": "Pickup and delivery proofs",
+      "empty": "No proofs yet.",
+      "record": "Record proof",
+      "recorded": "Proof recorded.",
+      "kind": "Type",
+      "kinds": {
+        "PICKUP": "Pickup",
+        "DELIVERY": "Delivery"
+      },
+      "recipientName": "Recipient name",
+      "photo": "Photo / document (from this shipment)",
+      "supersedes": "Corrects proof",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "codeVerified": "Delivery code verified",
+      "signature": "Signature",
+      "hash": "SHA-256",
+      "correction": "Correction",
+      "sources": {
+        "MANUAL": "Manual",
+        "API": "API",
+        "DRIVER_APP": "Driver app",
+        "SHIPPER": "Shipper"
+      },
+      "immutable": "Proofs can't be changed. To correct one, record a new proof that corrects it.",
+      "errors": {
+        "recipientRequired": "Enter the recipient's name.",
+        "evidenceRequired": "A delivery needs a signature, photo or delivery code.",
+        "invalidStatus": "This proof can't be recorded in the current status.",
+        "photoNotFound": "Document not found on this shipment.",
+        "supersedesNotFound": "Proof to correct not found."
+      }
+    },
+    "operation": "Operation"
   }
 }

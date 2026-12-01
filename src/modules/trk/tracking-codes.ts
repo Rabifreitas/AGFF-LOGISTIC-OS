@@ -1,4 +1,5 @@
-import type { ShipmentTransition } from "@/modules/shp/shipment-status";
+import type { ShipmentStatus } from "@prisma/client";
+import { TRACKABLE_SHIPMENT_STATUSES, transitionTarget, type ShipmentTransition } from "@/modules/shp/shipment-status";
 
 export const TRACKING_CODES = [
   "PICKED_UP",
@@ -42,18 +43,6 @@ export function transitionForEvent(code: TrackingCode): ShipmentTransition | nul
   return EVENT_TRANSITION[code] ?? null;
 }
 
-const TRACKABLE: readonly string[] = ["BOOKED", "IN_TRANSIT", "AT_CUSTOMS"];
-const TARGET: Record<ShipmentTransition, string> = {
-  request: "REQUESTED",
-  markQuoted: "QUOTED",
-  book: "BOOKED",
-  dispatch: "IN_TRANSIT",
-  enterCustoms: "AT_CUSTOMS",
-  clearCustoms: "IN_TRANSIT",
-  deliver: "DELIVERED",
-  cancel: "CANCELLED",
-};
-
 /**
  * Decide o efeito de um evento numa expedição com o estado `status`:
  * erro (código i18n), sem efeito no estado, ou uma transição a aplicar.
@@ -63,10 +52,10 @@ export function planTrackingEvent(
   code: TrackingCode,
   canTransition: (t: ShipmentTransition) => boolean,
 ): { error: string } | { transition: ShipmentTransition | null } {
-  if (!TRACKABLE.includes(status)) return { error: "trk.notTrackable" };
+  if (!TRACKABLE_SHIPMENT_STATUSES.includes(status as ShipmentStatus)) return { error: "trk.notTrackable" };
   const t = transitionForEvent(code);
   if (!t) return { transition: null };
   if (canTransition(t)) return { transition: t };
-  if (TARGET[t] === status) return { transition: null };
+  if (transitionTarget(t) === status) return { transition: null };
   return { error: "trk.invalidForStatus" };
 }
