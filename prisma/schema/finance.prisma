@@ -1,0 +1,77 @@
+// Fase B2 — Finance: razão financeiro append-only por linha de negócio. Não move dinheiro.
+
+enum BusinessLine {
+  SAAS
+  MARKETPLACE
+  MANAGED_LOGISTICS
+  TRUST
+}
+
+enum FinancialEntryKind {
+  CHARGE
+  REVERSAL
+  ADJUSTMENT
+}
+
+enum FinancialSource {
+  FREIGHT_REQUEST
+  AUCTION
+  MANUAL
+}
+
+/// Lançamento do razão. organizationId é o cliente (quem paga). Correcções são estornos (reversesId), nunca edições.
+/// Valores do estorno têm sinal negativo; os totais são a soma dos lançamentos.
+model FinancialEntry {
+  id                    String             @id @default(cuid())
+  organizationId        String             @map("organization_id")
+  reference             String             @unique
+  businessLine          BusinessLine       @map("business_line")
+  kind                  FinancialEntryKind
+  source                FinancialSource
+  sourceId              String?            @map("source_id")
+  shipmentId            String?            @map("shipment_id")
+  description           String
+  currency              String             @db.Char(3)
+  grossAmount           Decimal            @map("gross_amount") @db.Decimal(20, 2)
+  carrierAmount         Decimal            @default(0) @map("carrier_amount") @db.Decimal(20, 2)
+  platformAmount        Decimal            @map("platform_amount") @db.Decimal(20, 2)
+  partnerAmount         Decimal            @default(0) @map("partner_amount") @db.Decimal(20, 2)
+  carrierOrganizationId String?            @map("carrier_organization_id")
+  partnerOrganizationId String?            @map("partner_organization_id")
+  reversesId            String?            @unique @map("reverses_id")
+  reason                String?
+  idempotencyKey        String             @unique @map("idempotency_key")
+  createdById           String?            @map("created_by_id")
+  occurredAt            DateTime           @default(now()) @map("occurred_at")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  organization          Organization       @relation("FinancialEntryClient", fields: [organizationId], references: [id], onDelete: Cascade)
+  carrierOrganization   Organization?      @relation("FinancialEntryCarrier", fields: [carrierOrganizationId], references: [id], onDelete: Restrict)
+  partnerOrganization   Organization?      @relation("FinancialEntryPartner", fields: [partnerOrganizationId], references: [id], onDelete: Restrict)
+  reverses              FinancialEntry?    @relation("FinancialReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy            FinancialEntry?    @relation("FinancialReversal")
+
+  @@index([organizationId, occurredAt])
+  @@index([carrierOrganizationId, occurredAt])
+  @@index([partnerOrganizationId, occurredAt])
+  @@index([shipmentId])
+  @@index([source, sourceId])
+  @@map("financial_entries")
+}
+
+/// Parceiro comercial que angariou o cliente: recebe uma parte da comissão da AGFF enquanto a angariação estiver activa.
+model CommercialReferral {
+  id                    String       @id @default(cuid())
+  clientOrganizationId  String       @unique @map("client_organization_id")
+  partnerOrganizationId String       @map("partner_organization_id")
+  startsAt              DateTime     @default(now()) @map("starts_at")
+  endsAt                DateTime?    @map("ends_at")
+  notes                 String?
+  createdById           String?      @map("created_by_id")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+  client                Organization @relation("ReferralClient", fields: [clientOrganizationId], references: [id], onDelete: Cascade)
+  partner               Organization @relation("ReferralPartner", fields: [partnerOrganizationId], references: [id], onDelete: Cascade)
+
+  @@index([partnerOrganizationId])
+  @@map("commercial_referrals")
+}

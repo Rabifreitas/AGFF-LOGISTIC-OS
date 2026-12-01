@@ -116,7 +116,7 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     const home = await getDriverHome(near);
     expect(home.offer?.request).not.toHaveProperty("pickupAddress");
     expect(home.offer?.request).not.toHaveProperty("organizationId");
-    expect(home.offer?.netAmount).toBe(b.freight + b.stevedores);
+    expect(home.offer?.netAmount).toBe(Math.round((b.freight + b.stevedores) * 90) / 100);
 
     await respondToOffer(near, home.offer!.id, false);
     expect(await pendingOffer(far)).not.toBeNull();
@@ -189,6 +189,27 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
       ["PICKUP", "DRIVER_APP", false],
     ]);
     expect(proofs.every((p) => p.driverUserId === d.userId && /^[0-9a-f]{64}$/.test(p.contentHash))).toBe(true);
+
+    // Comissão: 10% do preço fica para a AGFF, o resto para a transportadora; uma só vez por corrida.
+    const entries = await prisma.financialEntry.findMany({ where: { source: "FREIGHT_REQUEST", sourceId: r.id } });
+    expect(entries).toHaveLength(1);
+    const bd = done.request.priceBreakdown as { freight: number; stevedores: number };
+    const gross = bd.freight + bd.stevedores;
+    expect(entries[0]).toMatchObject({
+      organizationId: Shipper.organization.id,
+      carrierOrganizationId: done.request.providerOrganizationId,
+      businessLine: "MARKETPLACE",
+      kind: "CHARGE",
+      shipmentId: shipment.id,
+    });
+    expect(Number(entries[0].grossAmount)).toBe(gross);
+    expect(Number(entries[0].platformAmount)).toBeCloseTo(Math.round(gross * 10) / 100, 2);
+    expect(Number(entries[0].carrierAmount) + Number(entries[0].platformAmount)).toBeCloseTo(gross, 2);
+    // Ganhos de corridas entregues vêm do razão; sem lançamento (anteriores ao razão) mostram o valor sem comissão.
+    const home = await getDriverHome(d);
+    expect(home.done[0].netAmount).toBe(Number(entries[0].carrierAmount));
+    const fleetJobs = await listFleetJobs(P1.ctx);
+    expect(fleetJobs.find((j) => j.id === r.id)?.netAmount).toBe(Number(entries[0].carrierAmount));
 
     await rateRequest(Shipper.ctx, r.id, { rating: 5, comment: null });
     await expect(rateRequest(Shipper.ctx, r.id, { rating: 1, comment: null })).rejects.toThrow();

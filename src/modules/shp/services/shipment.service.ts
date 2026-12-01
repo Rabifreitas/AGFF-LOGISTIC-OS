@@ -1,3 +1,4 @@
+import { reverseShipmentEntries } from "@/modules/fin/services/ledger.service";
 import type { Prisma, ShipmentStatus } from "@prisma/client";
 import { InvalidStateError, NotFoundError } from "@/lib/errors";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -238,6 +239,8 @@ export async function applyShipmentTransition(
     data: { status: to, resumeStatus: interrupting ? before.status : null },
   });
   if (count !== 1) throw new InvalidStateError("shp.concurrentChange");
+  // Uma expedição cancelada não gera receita: as comissões já lançadas são estornadas.
+  if (to === "CANCELLED") await reverseShipmentEntries(tx, ctx, id, why ?? "shp.cancelled");
   await recordAudit(tx, ctx, {
     action: `shipment.${transition}`,
     entityType: "Shipment",

@@ -1,3 +1,4 @@
+import { recordTransportCommission } from "@/modules/fin/services/ledger.service";
 import type { Prisma, TransportMode } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, InvalidStateError, NotFoundError } from "@/lib/errors";
@@ -437,6 +438,17 @@ export async function awardAuction(ctx: ActorContext, auctionId: string, bidId: 
         amount: bid.amount.toString(),
         currency: bid.currency,
       },
+    });
+    await recordTransportCommission(tx, ctx, {
+      source: "AUCTION",
+      sourceId: auctionId,
+      shipmentId: shipment.id,
+      clientOrganizationId: ctx.organizationId,
+      carrierOrganizationId: bid.organization_id,
+      currency: bid.currency,
+      gross: bid.amount,
+      description: `Leilão ${auction.reference}`,
+      occurredAt: now,
     });
     return { partnerId: partner.id, shipmentId: shipment.id };
   });
