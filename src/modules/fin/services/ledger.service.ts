@@ -276,7 +276,7 @@ export async function listOrganizationLedger(ctx: ActorContext, take = 200) {
       commission: perspective === "CARRIER" ? r.platformAmount.toString() : null,
       counterparty: perspective === "CLIENT" ? (r.carrierOrganization?.name ?? null) : r.organization.name,
       reverses: r.reverses?.reference ?? null,
-      reason: r.reason,
+      reason: perspective === "PARTNER" ? null : r.reason,
       occurredAt: r.occurredAt,
     };
   });
