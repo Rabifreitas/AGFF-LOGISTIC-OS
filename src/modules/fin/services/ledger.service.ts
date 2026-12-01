@@ -257,29 +257,36 @@ export async function listOrganizationLedger(ctx: ActorContext, take = 200) {
     take,
     include: { organization: orgName, carrierOrganization: orgName, reverses: { select: { reference: true } } },
   });
-  const entries = rows.map((r) => {
-    const perspective: LedgerPerspective =
-      r.organizationId === org ? "CLIENT" : r.carrierOrganizationId === org ? "CARRIER" : "PARTNER";
-    const amount =
-      perspective === "CLIENT" ? r.grossAmount : perspective === "CARRIER" ? r.carrierAmount : r.partnerAmount;
-    return {
-      id: r.id,
-      reference: r.reference,
-      perspective,
-      businessLine: r.businessLine,
-      kind: r.kind,
-      source: r.source,
-      shipmentId: perspective === "PARTNER" ? null : r.shipmentId,
-      description: perspective === "PARTNER" ? null : r.description,
-      currency: r.currency,
-      amount: amount.toString(),
-      commission: perspective === "CARRIER" ? r.platformAmount.toString() : null,
-      counterparty: perspective === "CLIENT" ? (r.carrierOrganization?.name ?? null) : r.organization.name,
-      reverses: r.reverses?.reference ?? null,
-      reason: perspective === "PARTNER" ? null : r.reason,
-      occurredAt: r.occurredAt,
-    };
-  });
+  // Uma organização pode ter vários papéis no mesmo lançamento (ex.: parceiro que também transporta): uma linha por papel.
+  const roles = (r: (typeof rows)[number]): LedgerPerspective[] => [
+    ...(r.organizationId === org ? (["CLIENT"] as const) : []),
+    ...(r.carrierOrganizationId === org ? (["CARRIER"] as const) : []),
+    ...(r.partnerOrganizationId === org ? (["PARTNER"] as const) : []),
+  ];
+  const entries = rows.flatMap((r) =>
+    roles(r).map((perspective) => {
+      const amount =
+        perspective === "CLIENT" ? r.grossAmount : perspective === "CARRIER" ? r.carrierAmount : r.partnerAmount;
+      return {
+        id: r.id,
+        key: `${r.id}:${perspective}`,
+        reference: r.reference,
+        perspective,
+        businessLine: r.businessLine,
+        kind: r.kind,
+        source: r.source,
+        shipmentId: perspective === "PARTNER" ? null : r.shipmentId,
+        description: perspective === "PARTNER" ? null : r.description,
+        currency: r.currency,
+        amount: amount.toString(),
+        commission: perspective === "CARRIER" ? r.platformAmount.toString() : null,
+        counterparty: perspective === "CLIENT" ? (r.carrierOrganization?.name ?? null) : r.organization.name,
+        reverses: r.reverses?.reference ?? null,
+        reason: perspective === "PARTNER" ? null : r.reason,
+        occurredAt: r.occurredAt,
+      };
+    }),
+  );
   return { entries, totals: ledgerTotals(entries) };
 }
 

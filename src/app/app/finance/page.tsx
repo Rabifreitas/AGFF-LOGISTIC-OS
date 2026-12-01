@@ -53,7 +53,7 @@ export default async function FinancePage() {
           ]}
         >
           {entries.map((e) => (
-            <tr key={e.id}>
+            <tr key={e.key}>
               <Td>
                 <span className="font-mono">{e.reference}</span>
                 {e.kind !== "CHARGE" && (
