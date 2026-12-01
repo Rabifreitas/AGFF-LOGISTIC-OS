@@ -1404,7 +1404,8 @@
         "photoNotFound": "Documento não encontrado nesta expedição.",
         "supersedesNotFound": "Prova a corrigir não encontrada.",
         "photoWithoutFile": "O documento ainda não tem ficheiro carregado."
-      }
+      },
+      "photoVersion": "Evidência: v{version} · {file}"
     },
     "operation": "Operação"
   }

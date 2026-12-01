@@ -122,7 +122,10 @@ export async function getShipment(ctx: ActorContext, id: string) {
       items: { orderBy: { id: "asc" } },
       trackingEvents: { orderBy: { occurredAt: "desc" } },
       incidents: { orderBy: { createdAt: "desc" } },
-      proofs: { orderBy: { receivedAt: "desc" } },
+      proofs: {
+        orderBy: { receivedAt: "desc" },
+        include: { photoVersion: { select: { version: true, fileName: true, checksumSha256: true } } },
+      },
       operation: { select: { id: true, reference: true, title: true } },
     },
   });

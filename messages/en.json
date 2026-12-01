@@ -1404,7 +1404,8 @@
         "photoNotFound": "Document not found on this shipment.",
         "supersedesNotFound": "Proof to correct not found.",
         "photoWithoutFile": "The document has no uploaded file yet."
-      }
+      },
+      "photoVersion": "Evidence: v{version} · {file}"
     },
     "operation": "Operation"
   }

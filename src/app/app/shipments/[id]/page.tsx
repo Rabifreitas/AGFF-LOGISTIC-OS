@@ -399,13 +399,26 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.signatureDataUrl} alt={t("ops.proofs.signature")} className="mt-1 h-16 bg-white" />
                     )}
-                    {p.photoDocumentId && (
-                      <Link
-                        href={`/app/documents/${p.photoDocumentId}`}
-                        className="text-navy-900 text-xs hover:underline"
+                    {p.photoDocumentId && p.photoVersion ? (
+                      <a
+                        href={`/api/documents/${p.photoDocumentId}/versions/${p.photoVersion.version}`}
+                        className="text-navy-900 block text-xs hover:underline"
+                        title={p.photoVersion.checksumSha256}
                       >
-                        {t("ops.proofs.photo")}
-                      </Link>
+                        {t("ops.proofs.photoVersion", {
+                          version: p.photoVersion.version,
+                          file: p.photoVersion.fileName,
+                        })}
+                      </a>
+                    ) : (
+                      p.photoDocumentId && (
+                        <Link
+                          href={`/app/documents/${p.photoDocumentId}`}
+                          className="text-navy-900 text-xs hover:underline"
+                        >
+                          {t("ops.proofs.photo")}
+                        </Link>
+                      )
                     )}
                     {p.latitude && p.longitude && (
                       <p className="text-xs text-gray-500">
