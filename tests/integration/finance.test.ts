@@ -71,9 +71,21 @@ describe("Razão financeiro", () => {
     expect(partner[0]).toMatchObject({ perspective: "PARTNER", amount: "1000", description: null, shipmentId: null });
     expect((await listOrganizationLedger(Other.ctx)).entries).toHaveLength(0);
 
+    // Totais vêm de todo o razão, não só da página carregada.
+    await commission("req-1b", "50000");
+    const page = await listOrganizationLedger(Client.ctx, 1);
+    expect(page.entries).toHaveLength(1);
+    expect(page.totals).toEqual([
+      { perspective: "CLIENT", businessLine: "MARKETPLACE", currency: "AOA", amount: "150000.00" },
+    ]);
+
     const audit = await prisma.auditLog.findFirst({ where: { action: "finance.entry.charge", entityId: e.id } });
     expect(audit?.organizationId).toBe(Client.organization.id);
-    expect(await prisma.outboxEvent.count({ where: { type: "finance.entry_recorded", resourceId: e.id } })).toBe(1);
+    expect(audit?.after).not.toHaveProperty("partnerAmount");
+    const [event] = await prisma.outboxEvent.findMany({ where: { type: "finance.entry_recorded", resourceId: e.id } });
+    expect(event.payload).toMatchObject({ grossAmount: "100000" });
+    expect(event.payload).not.toHaveProperty("partnerAmount");
+    expect(event.payload).not.toHaveProperty("carrierAmount");
   });
 
   it("corrige com estornos e nunca por edição", async () => {
@@ -87,6 +99,7 @@ describe("Razão financeiro", () => {
     await expect(reverseEntry(root, r.id, "x")).rejects.toThrow("fin.errors.cannotReverseReversal");
 
     const { totals } = await listOrganizationLedger(Client.ctx);
+    expect((await listOrganizationLedger(Client.ctx)).entries.find((x) => x.id === r.id)?.reason).toBe("preço errado");
     expect(totals).toEqual([expect.objectContaining({ perspective: "CLIENT", amount: "0.00" })]);
     const platform = await listPlatformLedger(root);
     expect(platform.totals[0]).toMatchObject({ businessLine: "MARKETPLACE", gross: "0.00", platformNet: "0.00" });
@@ -153,6 +166,23 @@ describe("Razão financeiro", () => {
     await expect(
       createManualEntry(Client.ctx, manualEntrySchema.parse({ ...base, kind: "CHARGE", amount: "1" })),
     ).rejects.toThrow();
+  });
+
+  it("mostra os dois papéis quando o parceiro comercial também transporta", async () => {
+    await setReferral(
+      await superAdminContext(),
+      referralSchema.parse({ clientNif: Client.organization.nif, partnerNif: Carrier.organization.nif }),
+    );
+    await commission("req-4");
+    const { entries, totals } = await listOrganizationLedger(Carrier.ctx);
+    expect(entries.map((e) => [e.perspective, e.amount]).sort()).toEqual([
+      ["CARRIER", "90000"],
+      ["PARTNER", "1000"],
+    ]);
+    expect(totals.map((t) => [t.perspective, t.amount]).sort()).toEqual([
+      ["CARRIER", "90000.00"],
+      ["PARTNER", "1000.00"],
+    ]);
   });
 
   it("parceiro só recebe enquanto a angariação está activa", async () => {

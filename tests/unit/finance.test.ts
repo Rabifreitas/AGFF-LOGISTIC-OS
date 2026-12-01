@@ -6,7 +6,6 @@ import {
   splitTransport,
   toCents,
 } from "@/modules/fin/commission";
-import { ledgerTotals } from "@/modules/fin/services/ledger.service";
 
 describe("divisão de comissões", () => {
   it("transporte: 90% transportadora, 10% AGFF, parceiro 10% da comissão", () => {
@@ -52,19 +51,5 @@ describe("divisão de comissões", () => {
     expect(fromCents(-705)).toBe("-7.05");
     expect(fromCents(5)).toBe("0.05");
     expect(formatFinancialReference(2026, 42)).toBe("FIN-2026-000042");
-  });
-
-  it("totais por papel, linha e moeda somam estornos com sinal", () => {
-    const totals = ledgerTotals([
-      { perspective: "CLIENT", businessLine: "MARKETPLACE", currency: "AOA", amount: "100.10" },
-      { perspective: "CLIENT", businessLine: "MARKETPLACE", currency: "AOA", amount: "-100.10" },
-      { perspective: "CLIENT", businessLine: "SAAS", currency: "AOA", amount: "50" },
-      { perspective: "CARRIER", businessLine: "MARKETPLACE", currency: "USD", amount: "90.00" },
-    ]);
-    expect(totals.map((t) => [t.perspective, t.businessLine, t.currency, t.amount])).toEqual([
-      ["CLIENT", "MARKETPLACE", "AOA", "0.00"],
-      ["CLIENT", "SAAS", "AOA", "50.00"],
-      ["CARRIER", "MARKETPLACE", "USD", "90.00"],
-    ]);
   });
 });

@@ -287,26 +287,40 @@ export async function listOrganizationLedger(ctx: ActorContext, take = 200) {
       };
     }),
   );
-  return { entries, totals: ledgerTotals(entries) };
-}
-
-/** Somas por papel, linha de negócio e moeda (estornos já têm sinal negativo). */
-export function ledgerTotals(
-  entries: { perspective: string; businessLine: string; currency: string; amount: string }[],
-) {
-  const sums = new Map<string, { perspective: string; businessLine: string; currency: string; cents: number }>();
-  for (const e of entries) {
-    const key = `${e.perspective}|${e.businessLine}|${e.currency}`;
-    const cur = sums.get(key) ?? {
-      perspective: e.perspective,
-      businessLine: e.businessLine,
-      currency: e.currency,
-      cents: 0,
-    };
-    cur.cents += toCents(e.amount);
-    sums.set(key, cur);
-  }
-  return [...sums.values()].map((s) => ({ ...s, amount: fromCents(s.cents) }));
+  // Totais sobre todo o razão (não só a página carregada); estornos já têm sinal negativo.
+  const order = [{ businessLine: "asc" as const }, { currency: "asc" as const }];
+  const [asClient, asCarrier, asPartner] = await Promise.all([
+    prisma.financialEntry.groupBy({
+      by: ["businessLine", "currency"],
+      where: { organizationId: org },
+      _sum: { grossAmount: true },
+      orderBy: order,
+    }),
+    prisma.financialEntry.groupBy({
+      by: ["businessLine", "currency"],
+      where: { carrierOrganizationId: org },
+      _sum: { carrierAmount: true },
+      orderBy: order,
+    }),
+    prisma.financialEntry.groupBy({
+      by: ["businessLine", "currency"],
+      where: { partnerOrganizationId: org },
+      _sum: { partnerAmount: true },
+      orderBy: order,
+    }),
+  ]);
+  const total = (perspective: LedgerPerspective, businessLine: BusinessLine, currency: string, sum: unknown) => ({
+    perspective,
+    businessLine,
+    currency,
+    amount: fromCents(toCents(String(sum ?? 0))),
+  });
+  const totals = [
+    ...asClient.map((g) => total("CLIENT", g.businessLine, g.currency, g._sum.grossAmount)),
+    ...asCarrier.map((g) => total("CARRIER", g.businessLine, g.currency, g._sum.carrierAmount)),
+    ...asPartner.map((g) => total("PARTNER", g.businessLine, g.currency, g._sum.partnerAmount)),
+  ];
+  return { entries, totals };
 }
 
 export async function listPlatformLedger(ctx: ActorContext, filter: { businessLine?: BusinessLine } = {}, take = 300) {
