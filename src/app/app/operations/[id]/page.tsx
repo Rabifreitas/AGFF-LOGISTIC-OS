@@ -32,6 +32,10 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
   const canRevoke = isOwner && hasPermission(ctx, "tms.operations.manage");
   const canManageShipments = canManage && hasPermission(ctx, "tms.shipments.manage");
   const back = `/app/operations/${op.id}`;
+  const hasActiveShipments = op.shipments.some((s) => !["DELIVERED", "CLOSED", "CANCELLED"].includes(s.status));
+  // Cancelar com expedições activas retira-as da operação, o que exige gerir expedições.
+  const operationTransitions =
+    hasActiveShipments && !hasPermission(ctx, "tms.shipments.manage") ? ["complete"] : ["complete", "cancel"];
   const candidates = canManageShipments
     ? await tenantDb(ctx.organizationId).shipment.findMany({
         where: { operationId: null, status: { notIn: [...FINAL_SHIPMENT_STATUSES] } },
@@ -56,7 +60,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
           <TransitionButtons
             action={transitionOperationAction}
             fields={{ id: op.id }}
-            transitions={["complete", "cancel"]}
+            transitions={operationTransitions}
             labelPrefix="ops.transition"
             danger={["cancel"]}
           />
