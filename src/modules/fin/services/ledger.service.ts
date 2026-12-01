@@ -51,6 +51,8 @@ type NewEntry = {
 async function appendEntry(tx: Tx, actor: ActorContext | null, e: NewEntry): Promise<FinancialEntry> {
   const existing = await tx.financialEntry.findUnique({ where: { idempotencyKey: e.idempotencyKey } });
   if (existing) return existing;
+  // Mesma ordem de bloqueios em todos os caminhos: feed do cliente (já detido por entregas e adjudicações), depois referência.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`outbox:${e.organizationId}`}))`;
   const reference = await nextReference(tx, e.occurredAt);
   const entry = await tx.financialEntry.create({
     data: {
