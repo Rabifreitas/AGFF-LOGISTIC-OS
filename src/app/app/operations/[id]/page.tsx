@@ -33,9 +33,12 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
   const canManageShipments = canManage && hasPermission(ctx, "tms.shipments.manage");
   const back = `/app/operations/${op.id}`;
   const hasActiveShipments = op.shipments.some((s) => !["DELIVERED", "CLOSED", "CANCELLED"].includes(s.status));
-  // Cancelar com expedições activas retira-as da operação, o que exige gerir expedições.
-  const operationTransitions =
-    hasActiveShipments && !hasPermission(ctx, "tms.shipments.manage") ? ["complete"] : ["complete", "cancel"];
+  // Com expedições activas não se conclui; cancelar retira-as da operação, o que exige gerir expedições.
+  const operationTransitions = !hasActiveShipments
+    ? ["complete", "cancel"]
+    : hasPermission(ctx, "tms.shipments.manage")
+      ? ["cancel"]
+      : [];
   const candidates = canManageShipments
     ? await tenantDb(ctx.organizationId).shipment.findMany({
         where: { operationId: null, status: { notIn: [...FINAL_SHIPMENT_STATUSES] } },
@@ -55,7 +58,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
         description={isOwner ? (op.description ?? undefined) : t("ops.sharedBy", { org: ownerName ?? "" })}
         actions={<Badge tone={statusTone(op.status)}>{t(`ops.statuses.${op.status}`)}</Badge>}
       />
-      {canManage && (
+      {canManage && operationTransitions.length > 0 && (
         <div className="mb-6">
           <TransitionButtons
             action={transitionOperationAction}
