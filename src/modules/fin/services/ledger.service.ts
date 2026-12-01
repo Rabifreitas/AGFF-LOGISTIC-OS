@@ -76,6 +76,7 @@ async function appendEntry(tx: Tx, actor: ActorContext | null, e: NewEntry): Pro
       occurredAt: e.occurredAt,
     },
   });
+  // A auditoria e o feed pertencem ao cliente: só levam o que o cliente vê no razão (sem repartição nem motivo interno).
   const data = {
     reference,
     businessLine: entry.businessLine,
@@ -85,11 +86,7 @@ async function appendEntry(tx: Tx, actor: ActorContext | null, e: NewEntry): Pro
     shipmentId: entry.shipmentId,
     currency: entry.currency,
     grossAmount: entry.grossAmount.toString(),
-    carrierAmount: entry.carrierAmount.toString(),
-    platformAmount: entry.platformAmount.toString(),
-    partnerAmount: entry.partnerAmount.toString(),
     reversesId: entry.reversesId,
-    reason: entry.reason,
   };
   await recordAudit(tx, actor, {
     action: `finance.entry.${entry.kind.toLowerCase()}`,
