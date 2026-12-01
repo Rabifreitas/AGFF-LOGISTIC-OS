@@ -1,3 +1,5 @@
+import { splitTransport } from "@/modules/fin/commission";
+
 export type TariffValues = {
   currency: string;
   baseFee: number;
@@ -45,9 +47,14 @@ export function quoteFreight(t: TariffValues, i: PriceInput): PriceBreakdown {
   };
 }
 
-/** Valor que cabe ao prestador (frete + estiva); o seguro e a guia não são receita do motorista. */
+/** Valor do serviço de transporte (frete + estiva); o seguro e a guia não são receita do prestador. */
 export function providerAmount(b: PriceBreakdown): number {
   return money(b.freight + b.stevedores);
+}
+
+/** O que a transportadora recebe: o valor do transporte menos a comissão AGFF (a mesma conta do razão). */
+export function carrierNetAmount(b: PriceBreakdown): number {
+  return splitTransport(Math.round(providerAmount(b) * 100), false).carrier / 100;
 }
 
 export function toTariffValues(t: {

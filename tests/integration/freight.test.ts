@@ -116,7 +116,7 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     const home = await getDriverHome(near);
     expect(home.offer?.request).not.toHaveProperty("pickupAddress");
     expect(home.offer?.request).not.toHaveProperty("organizationId");
-    expect(home.offer?.netAmount).toBe(b.freight + b.stevedores);
+    expect(home.offer?.netAmount).toBe(Math.round((b.freight + b.stevedores) * 90) / 100);
 
     await respondToOffer(near, home.offer!.id, false);
     expect(await pendingOffer(far)).not.toBeNull();
@@ -193,7 +193,8 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     // Comissão: 10% do preço fica para a AGFF, o resto para a transportadora; uma só vez por corrida.
     const entries = await prisma.financialEntry.findMany({ where: { source: "FREIGHT_REQUEST", sourceId: r.id } });
     expect(entries).toHaveLength(1);
-    const gross = Number(done.request.price);
+    const bd = done.request.priceBreakdown as { freight: number; stevedores: number };
+    const gross = bd.freight + bd.stevedores;
     expect(entries[0]).toMatchObject({
       organizationId: Shipper.organization.id,
       carrierOrganizationId: done.request.providerOrganizationId,
@@ -201,6 +202,7 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
       kind: "CHARGE",
       shipmentId: shipment.id,
     });
+    expect(Number(entries[0].grossAmount)).toBe(gross);
     expect(Number(entries[0].platformAmount)).toBeCloseTo(Math.round(gross * 10) / 100, 2);
     expect(Number(entries[0].carrierAmount) + Number(entries[0].platformAmount)).toBeCloseTo(gross, 2);
 

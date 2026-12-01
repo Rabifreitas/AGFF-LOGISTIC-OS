@@ -4,7 +4,7 @@ import { Badge, Card, EmptyState, PageHeader, Table, Td, statusTone } from "@/co
 import { formatDateTime } from "@/lib/utils";
 import { requirePagePermission } from "@/modules/iam/session-context";
 import { formatMoney, placeLabel } from "@/modules/odf/format";
-import { providerAmount, type PriceBreakdown } from "@/modules/odf/pricing";
+import { carrierNetAmount, type PriceBreakdown } from "@/modules/odf/pricing";
 import { listFleet, listFleetJobs } from "@/modules/odf/services/freight.service";
 import { VehicleForm } from "./vehicle-form";
 
@@ -112,7 +112,7 @@ export default async function FleetPage() {
                 {j.driver?.name} · <span className="font-mono">{j.vehicle?.plate}</span>
               </Td>
               <Td className="odf-data">
-                {formatMoney(providerAmount(j.priceBreakdown as unknown as PriceBreakdown), j.currency, locale)}
+                {formatMoney(carrierNetAmount(j.priceBreakdown as unknown as PriceBreakdown), j.currency, locale)}
               </Td>
               <Td>
                 <Badge tone={statusTone(j.status)}>{t(`odf.status.${j.status}`)}</Badge>

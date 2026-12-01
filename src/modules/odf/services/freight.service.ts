@@ -14,7 +14,7 @@ import { applyShipmentTransition, nextReference } from "@/modules/shp/services/s
 import { tenantDb } from "@/modules/tenancy/tenant-db";
 import { bearingDeg } from "../geo";
 import { roadDistanceKm } from "../routing";
-import { providerAmount, quoteFreight, toTariffValues, type PriceBreakdown } from "../pricing";
+import { carrierNetAmount, providerAmount, quoteFreight, toTariffValues, type PriceBreakdown } from "../pricing";
 import {
   ACTIVE_TRIP_STATUSES,
   canCancel,
@@ -527,7 +527,7 @@ export async function getDriverHome(ctx: ActorContext, now = new Date()) {
       take: 20,
     }),
   ]);
-  const earn = (b: Prisma.JsonValue) => providerAmount(b as unknown as PriceBreakdown);
+  const earn = (b: Prisma.JsonValue) => carrierNetAmount(b as unknown as PriceBreakdown);
   return {
     vehicle,
     presence,
@@ -778,6 +778,7 @@ async function completeStep(
     reference: string;
     currency: string;
     price: Prisma.Decimal;
+    priceBreakdown: Prisma.JsonValue;
   },
   step: TripStep,
   location: LocationInput | null,
@@ -842,7 +843,8 @@ async function completeStep(
       clientOrganizationId: request.organizationId,
       carrierOrganizationId: request.providerOrganizationId,
       currency: request.currency,
-      gross: request.price,
+      // Comissão sobre o transporte (frete + estiva), o mesmo valor anunciado ao motorista; guia e seguro ficam fora.
+      gross: providerAmount(request.priceBreakdown as unknown as PriceBreakdown).toFixed(2),
       description: `Frete Imediato ${request.reference}`,
       occurredAt: now,
     });
