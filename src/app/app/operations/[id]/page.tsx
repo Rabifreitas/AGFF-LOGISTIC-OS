@@ -28,6 +28,8 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
   });
   const isOwner = access === "OWNER";
   const canManage = isOwner && op.status === "OPEN" && hasPermission(ctx, "tms.operations.manage");
+  // Retirar acesso continua possível depois de a operação terminar.
+  const canRevoke = isOwner && hasPermission(ctx, "tms.operations.manage");
   const canManageShipments = canManage && hasPermission(ctx, "tms.shipments.manage");
   const back = `/app/operations/${op.id}`;
   const candidates = canManageShipments
@@ -132,7 +134,7 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
                   </span>
                   <span className="flex items-center gap-2">
                     <Badge tone={statusTone(p.status)}>{t(`ops.partyStatuses.${p.status}`)}</Badge>
-                    {canManage && (p.status === "INVITED" || p.status === "ACCEPTED") && (
+                    {canRevoke && (p.status === "INVITED" || p.status === "ACCEPTED") && (
                       <TransitionButtons
                         action={partyAction}
                         fields={{ id: p.id, back }}
