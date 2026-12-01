@@ -16,12 +16,13 @@ export async function generateMetadata() {
   return { title: t("finance") };
 }
 
-export default async function AdminFinancePage() {
+export default async function AdminFinancePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const ctx = await requireActor();
   if (!hasPermission(ctx, "platform.finance.manage")) redirect("/app/forbidden");
   const t = await getTranslations();
   const locale = await getLocale();
-  const [{ entries, totals }, referrals] = await Promise.all([listPlatformLedger(ctx), listReferrals(ctx)]);
+  const q = (await searchParams).q?.trim().slice(0, 40) || undefined;
+  const [{ entries, totals }, referrals] = await Promise.all([listPlatformLedger(ctx, { q }), listReferrals(ctx)]);
   const now = new Date();
 
   return (
@@ -64,6 +65,18 @@ export default async function AdminFinancePage() {
         <ManualEntryForm />
       </Card>
       <h2 className="text-navy-900 mb-3 font-semibold">{t("fin.entries")}</h2>
+      <form className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="search">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder={t("fin.search")}
+          aria-label={t("common.search")}
+          className="rounded-md border border-gray-300 px-3 py-1.5"
+        />
+        <button type="submit" className="rounded-md border border-gray-300 px-3 py-1.5">
+          {t("common.search")}
+        </button>
+      </form>
       {entries.length === 0 ? (
         <EmptyState title={t("fin.empty")} description={t("fin.emptyDesc")} />
       ) : (

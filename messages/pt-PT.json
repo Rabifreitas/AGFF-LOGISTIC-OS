@@ -1489,6 +1489,7 @@
       "reasonRequired": "Indique o motivo do ajuste.",
       "selfReferral": "Um cliente não pode ser parceiro de si próprio.",
       "referralEnded": "Esta angariação já terminou."
-    }
+    },
+    "search": "Referência, NIF ou nome do cliente"
   }
 }

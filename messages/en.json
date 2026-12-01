@@ -1489,6 +1489,7 @@
       "reasonRequired": "Give the reason for the adjustment.",
       "selfReferral": "A client cannot be its own partner.",
       "referralEnded": "This referral has already ended."
-    }
+    },
+    "search": "Reference, client NIF or name"
   }
 }

@@ -102,6 +102,9 @@ describe("Razão financeiro", () => {
     expect((await listOrganizationLedger(Client.ctx)).entries.find((x) => x.id === r.id)?.reason).toBe("preço errado");
     expect(totals).toEqual([expect.objectContaining({ perspective: "CLIENT", amount: "0.00" })]);
     const platform = await listPlatformLedger(root);
+    const found = await listPlatformLedger(root, { q: e.reference.toLowerCase() }, 1);
+    expect(found.entries.map((x) => x.id)).toEqual([e.id]);
+    expect((await listPlatformLedger(root, { q: Client.organization.nif })).entries).toHaveLength(2);
     expect(platform.totals[0]).toMatchObject({ businessLine: "MARKETPLACE", gross: "0.00", platformNet: "0.00" });
 
     await expect(prisma.financialEntry.update({ where: { id: e.id }, data: { reason: "x" } })).rejects.toThrow(

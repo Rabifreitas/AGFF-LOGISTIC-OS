@@ -323,12 +323,27 @@ export async function listOrganizationLedger(ctx: ActorContext, take = 200) {
   return { entries, totals };
 }
 
-export async function listPlatformLedger(ctx: ActorContext, filter: { businessLine?: BusinessLine } = {}, take = 300) {
+export async function listPlatformLedger(
+  ctx: ActorContext,
+  filter: { businessLine?: BusinessLine; q?: string } = {},
+  take = 300,
+) {
   assertPermission(ctx, "platform.finance.manage");
   const where = filter.businessLine ? { businessLine: filter.businessLine } : {};
+  // A pesquisa (referência, NIF ou nome do cliente) só filtra a lista; os totais continuam a ser de todo o razão.
+  const q = filter.q?.trim();
+  const search: Prisma.FinancialEntryWhereInput = q
+    ? {
+        OR: [
+          { reference: { contains: q, mode: "insensitive" } },
+          { organization: { nif: q } },
+          { organization: { name: { contains: q, mode: "insensitive" } } },
+        ],
+      }
+    : {};
   const [entries, sums] = await Promise.all([
     prisma.financialEntry.findMany({
-      where,
+      where: { ...where, ...search },
       orderBy: [{ occurredAt: "desc" }, { reference: "desc" }],
       take,
       include: {
