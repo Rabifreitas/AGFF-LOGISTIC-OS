@@ -146,6 +146,7 @@ describe("Razão financeiro", () => {
       "0",
     ]);
     const base = { organizationNif: nif, businessLine: "TRUST", description: "Ajuste" };
+    expect(manualEntrySchema.safeParse({ ...base, kind: "CHARGE", amount: "1", currency: "EU1" }).success).toBe(false);
     await expect(
       createManualEntry(root, manualEntrySchema.parse({ ...base, kind: "CHARGE", amount: "-10" })),
     ).rejects.toThrow("fin.errors.negativeCharge");

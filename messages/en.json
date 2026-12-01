@@ -195,7 +195,8 @@
     "coordinate": "Invalid coordinate.",
     "temperature": "Invalid temperature (−100 to 100 °C).",
     "tempRange": "Max temperature must be ≥ min.",
-    "amount": "Invalid amount (up to 2 decimal places)."
+    "amount": "Invalid amount (up to 2 decimal places).",
+    "currency": "Invalid currency (ISO code, e.g. AOA, USD, EUR)."
   },
   "errors": {
     "forbidden": "You are not allowed to perform this operation.",

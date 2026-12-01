@@ -195,7 +195,8 @@
     "coordinate": "Coordenada inválida.",
     "temperature": "Temperatura inválida (−100 a 100 °C).",
     "tempRange": "A temperatura máxima tem de ser ≥ mínima.",
-    "amount": "Valor inválido (até 2 casas decimais)."
+    "amount": "Valor inválido (até 2 casas decimais).",
+    "currency": "Moeda inválida (código ISO, ex.: AOA, USD, EUR)."
   },
   "errors": {
     "forbidden": "Não tem permissão para esta operação.",
