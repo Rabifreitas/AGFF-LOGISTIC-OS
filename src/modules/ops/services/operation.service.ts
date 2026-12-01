@@ -26,8 +26,9 @@ async function nextOperationReference(tx: Tx, organizationId: string, now = new 
   return formatOperationReference(year, seq);
 }
 
-async function lockOwnOperation(tx: Tx, id: string) {
-  const op = await tx.logisticsOperation.findUnique({ where: { id } });
+/** `organizationId` é obrigatório quando `tx` vem do cliente base (sem âmbito de tenant). */
+async function lockOwnOperation(tx: Tx, id: string, organizationId?: string) {
+  const op = await tx.logisticsOperation.findFirst({ where: { id, ...(organizationId ? { organizationId } : {}) } });
   if (!op) throw new NotFoundError();
   await tx.$executeRaw`SELECT 1 FROM "logistics_operations" WHERE id = ${id} FOR UPDATE`;
   return op;
@@ -235,11 +236,13 @@ export async function inviteParty(ctx: ActorContext, operationId: string, input:
   // Mesmo erro para NIF inexistente ou empresa inactiva: não revela que organizações existem.
   if (!target || target.status !== "ACTIVE") throw new NotFoundError("ops.errors.organizationNotFound");
   if (target.id === ctx.organizationId) throw new InvalidStateError("ops.errors.selfInvite");
-  return tenantDb(ctx.organizationId).$transaction(async (tx) => {
-    const op = await lockOwnOperation(tx, operationId);
+  // Cliente base (audit log da convidada); todas as leituras/escritas filtram pela organização dona.
+  return prisma.$transaction(async (raw) => {
+    const tx = raw as unknown as Tx;
+    const op = await lockOwnOperation(tx, operationId, ctx.organizationId);
     assertOpen(op);
-    const existing = await tx.operationParty.findUnique({
-      where: { operationId_partyOrganizationId: { operationId, partyOrganizationId: target.id } },
+    const existing = await tx.operationParty.findFirst({
+      where: { operationId, partyOrganizationId: target.id, organizationId: ctx.organizationId },
     });
     if (existing && (existing.status === "INVITED" || existing.status === "ACCEPTED")) {
       throw new ConflictError("ops.errors.alreadyInvited");
@@ -289,8 +292,12 @@ export async function respondToInvitation(ctx: ActorContext, partyId: string, ac
     select: { organizationId: true, partyOrganizationId: true },
   });
   if (!ref || ref.partyOrganizationId !== ctx.organizationId) throw new NotFoundError();
-  return tenantDb(ref.organizationId).$transaction(async (tx) => {
-    const party = await tx.operationParty.findUniqueOrThrow({ where: { id: partyId }, include: { operation: true } });
+  // Cliente base: a transacção escreve no audit log das duas organizações; os filtros são explícitos.
+  return prisma.$transaction(async (tx) => {
+    const party = await tx.operationParty.findFirstOrThrow({
+      where: { id: partyId, organizationId: ref.organizationId, partyOrganizationId: ctx.organizationId },
+      include: { operation: true },
+    });
     if (party.partyOrganizationId !== ctx.organizationId) throw new ForbiddenError();
     assertOpen(party.operation);
     const to: OperationPartyStatus = accept ? "ACCEPTED" : "DECLINED";
@@ -308,23 +315,31 @@ export async function respondToInvitation(ctx: ActorContext, partyId: string, ac
     };
     await recordAudit(tx, ctx, { ...entry, organizationId: ctx.organizationId });
     await recordAudit(tx, ctx, { ...entry, organizationId: ref.organizationId });
-    await emitOperationEvent(tx, ctx, ref.organizationId, "operation.party_responded", party.operationId, {
-      partyId,
-      partyOrganizationId: ctx.organizationId,
-      status: to,
-    });
+    await emitOperationEvent(
+      tx as unknown as Tx,
+      ctx,
+      ref.organizationId,
+      "operation.party_responded",
+      party.operationId,
+      {
+        partyId,
+        partyOrganizationId: ctx.organizationId,
+        status: to,
+      },
+    );
   });
 }
 
 /** O dono retira o acesso de uma parte (convidada ou aceite). */
 export async function revokeParty(ctx: ActorContext, partyId: string) {
   assertPermission(ctx, "tms.operations.manage");
-  return tenantDb(ctx.organizationId).$transaction(async (tx) => {
-    const party = await tx.operationParty.findUnique({ where: { id: partyId } });
+  return prisma.$transaction(async (raw) => {
+    const tx = raw as unknown as Tx;
+    const party = await tx.operationParty.findFirst({ where: { id: partyId, organizationId: ctx.organizationId } });
     if (!party) throw new NotFoundError();
-    await lockOwnOperation(tx, party.operationId);
+    await lockOwnOperation(tx, party.operationId, ctx.organizationId);
     const { count } = await tx.operationParty.updateMany({
-      where: { id: partyId, status: { in: ["INVITED", "ACCEPTED"] } },
+      where: { id: partyId, organizationId: ctx.organizationId, status: { in: ["INVITED", "ACCEPTED"] } },
       data: { status: "REVOKED", revokedAt: new Date() },
     });
     if (count !== 1) throw new InvalidStateError("ops.errors.partyNotActive");

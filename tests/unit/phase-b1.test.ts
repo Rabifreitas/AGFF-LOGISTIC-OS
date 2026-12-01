@@ -115,7 +115,11 @@ describe("provas de recolha e entrega", () => {
   it("valida coordenadas e assinatura", () => {
     expect(proofSchema.safeParse({ kind: "PICKUP", latitude: "95" }).success).toBe(false);
     expect(proofSchema.safeParse({ kind: "PICKUP", signatureDataUrl: "javascript:alert(1)" }).success).toBe(false);
-    const ok = proofSchema.safeParse({ kind: "DELIVERY", signatureDataUrl: "data:image/png;base64,iVBORw0KGgo=", latitude: "-8,8" });
+    const ok = proofSchema.safeParse({
+      kind: "DELIVERY",
+      signatureDataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      latitude: "-8,8",
+    });
     expect(ok.success && ok.data.latitude).toBe(-8.8);
   });
 
