@@ -21,7 +21,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
   if (!hasPermission(ctx, "platform.finance.manage")) redirect("/app/forbidden");
   const t = await getTranslations();
   const locale = await getLocale();
-  const q = (await searchParams).q?.trim().slice(0, 40) || undefined;
+  const q = (await searchParams).q?.trim().slice(0, 200) || undefined;
   const [{ entries, totals }, referrals] = await Promise.all([listPlatformLedger(ctx, { q }), listReferrals(ctx)]);
   const now = new Date();
 
