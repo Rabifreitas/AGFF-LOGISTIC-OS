@@ -387,6 +387,8 @@ export async function transitionOperation(ctx: ActorContext, id: string, transit
       });
       detached = active.map((s) => s.id);
       if (detached.length) {
+        // Retirar expedições exige a mesma permissão que desassociá-las directamente.
+        assertPermission(ctx, "tms.shipments.manage");
         await tx.shipment.updateMany({ where: { id: { in: detached }, operationId: id }, data: { operationId: null } });
       }
     }
