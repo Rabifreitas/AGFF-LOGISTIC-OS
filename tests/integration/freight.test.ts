@@ -208,8 +208,8 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     // Ganhos de corridas entregues vêm do razão; sem lançamento (anteriores ao razão) mostram o valor sem comissão.
     const home = await getDriverHome(d);
     expect(home.done[0].netAmount).toBe(Number(entries[0].carrierAmount));
-    const jobs = await listFleetJobs(P1.ctx);
-    expect(jobs.find((j) => j.id === r.id)?.netAmount).toBe(Number(entries[0].carrierAmount));
+    const fleetJobs = await listFleetJobs(P1.ctx);
+    expect(fleetJobs.find((j) => j.id === r.id)?.netAmount).toBe(Number(entries[0].carrierAmount));
 
     await rateRequest(Shipper.ctx, r.id, { rating: 5, comment: null });
     await expect(rateRequest(Shipper.ctx, r.id, { rating: 1, comment: null })).rejects.toThrow();
