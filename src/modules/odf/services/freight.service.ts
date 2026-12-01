@@ -528,6 +528,8 @@ export async function getDriverHome(ctx: ActorContext, now = new Date()) {
     }),
   ]);
   const earn = (b: Prisma.JsonValue) => carrierNetAmount(b as unknown as PriceBreakdown);
+  const settled = await settledEarnings(done.map((d) => d.id));
+  const earned = (d: (typeof done)[number]) => tripEarning(d.id, "DELIVERED", d.priceBreakdown, settled);
   return {
     vehicle,
     presence,
@@ -543,8 +545,8 @@ export async function getDriverHome(ctx: ActorContext, now = new Date()) {
         }
       : null,
     trip: trip ? { ...trip, netAmount: earn(trip.priceBreakdown) } : null,
-    done: done.map((d) => ({ ...d, netAmount: earn(d.priceBreakdown) })),
-    earningsTotal: done.reduce((s, d) => s + earn(d.priceBreakdown), 0),
+    done: done.map((d) => ({ ...d, netAmount: earned(d) })),
+    earningsTotal: done.reduce((s, d) => s + earned(d), 0),
   };
 }
 
@@ -977,9 +979,27 @@ export async function saveVehicle(ctx: ActorContext, input: VehicleInput, id?: s
 }
 
 /** Corridas executadas pela frota (sem o código de entrega nem contactos do expedidor). */
+/** Parte da transportadora já lançada no razão por corrida entregue (estornos incluídos). */
+async function settledEarnings(ids: string[]) {
+  if (!ids.length) return new Map<string, number>();
+  const sums = await prisma.financialEntry.groupBy({
+    by: ["sourceId"],
+    where: { source: "FREIGHT_REQUEST", sourceId: { in: ids } },
+    _sum: { carrierAmount: true },
+  });
+  return new Map(sums.map((s) => [s.sourceId ?? "", Number(s._sum.carrierAmount ?? 0)]));
+}
+
+/** Entregues: o que ficou no razão; corridas anteriores ao razão não tinham comissão. Por entregar: líquido previsto. */
+function tripEarning(id: string, status: string, b: Prisma.JsonValue, settled: Map<string, number>) {
+  const breakdown = b as unknown as PriceBreakdown;
+  if (status !== "DELIVERED") return carrierNetAmount(breakdown);
+  return settled.get(id) ?? providerAmount(breakdown);
+}
+
 export async function listFleetJobs(ctx: ActorContext) {
   if (!hasPermission(ctx, "odf.jobs.read")) assertPermission(ctx, "odf.fleet.manage");
-  return prisma.freightRequest.findMany({
+  const jobs = await prisma.freightRequest.findMany({
     where: { providerOrganizationId: ctx.organizationId },
     select: {
       id: true,
@@ -1000,6 +1020,8 @@ export async function listFleetJobs(ctx: ActorContext) {
     orderBy: { acceptedAt: "desc" },
     take: 100,
   });
+  const settled = await settledEarnings(jobs.filter((j) => j.status === "DELIVERED").map((j) => j.id));
+  return jobs.map((j) => ({ ...j, netAmount: tripEarning(j.id, j.status, j.priceBreakdown, settled) }));
 }
 
 export { MAX_PICKUP_RADIUS_KM };
