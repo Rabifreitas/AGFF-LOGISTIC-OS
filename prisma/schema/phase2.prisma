@@ -367,19 +367,20 @@ model Document {
 }
 
 model DocumentVersion {
-  id             String       @id @default(cuid())
-  organizationId String       @map("organization_id")
-  documentId     String       @map("document_id")
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  documentId     String          @map("document_id")
   version        Int
-  storageKey     String       @map("storage_key")
-  fileName       String       @map("file_name")
-  mimeType       String       @map("mime_type")
-  sizeBytes      Int          @map("size_bytes")
-  checksumSha256 String       @map("checksum_sha256")
-  uploadedById   String?      @map("uploaded_by_id")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  storageKey     String          @map("storage_key")
+  fileName       String          @map("file_name")
+  mimeType       String          @map("mime_type")
+  sizeBytes      Int             @map("size_bytes")
+  checksumSha256 String          @map("checksum_sha256")
+  uploadedById   String?         @map("uploaded_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document       Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  shipmentProofs ShipmentProof[]
 
   @@unique([documentId, version])
   @@index([organizationId])

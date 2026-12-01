@@ -1402,7 +1402,8 @@
         "evidenceRequired": "A delivery needs a signature, photo or delivery code.",
         "invalidStatus": "This proof can't be recorded in the current status.",
         "photoNotFound": "Document not found on this shipment.",
-        "supersedesNotFound": "Proof to correct not found."
+        "supersedesNotFound": "Proof to correct not found.",
+        "photoWithoutFile": "The document has no uploaded file yet."
       }
     },
     "operation": "Operation"

@@ -19,7 +19,7 @@ import {
   revokeParty,
   transitionOperation,
 } from "@/modules/ops/services/operation.service";
-import { recordShipmentProof } from "@/modules/ops/services/proof.service";
+import { proofContentHash, recordShipmentProof } from "@/modules/ops/services/proof.service";
 import { itemSchema, shipmentSchema, stopSchema } from "@/modules/shp/schemas";
 import {
   addItem,
@@ -140,6 +140,20 @@ describe("operações logísticas partilhadas", () => {
     await expect(transitionOperation(A.ctx, op.id, "complete")).rejects.toThrow("ops.errors.openShipments");
     await transitionOperation(A.ctx, op.id, "cancel");
     await expect(attachShipment(A.ctx, op.id, s.id)).rejects.toThrow("ops.errors.notOpen");
+    // A expedição activa sai da operação cancelada e pode ser agrupada noutra.
+    expect((await getShipment(A.ctx, s.id)).operationId).toBeNull();
+    const other = await createOperation(A.ctx, operationSchema.parse({ title: "Operação Benguela" }));
+    await attachShipment(A.ctx, other.id, s.id);
+    // A revogação continua possível numa operação terminada.
+    const accepted = await inviteParty(
+      A.ctx,
+      other.id,
+      partyInviteSchema.parse({ nif: C.organization.nif, role: "AGENT" }),
+    );
+    await respondToInvitation(C.ctx, accepted.id, true);
+    await transitionOperation(A.ctx, other.id, "cancel");
+    await revokeParty(A.ctx, accepted.id);
+    await expect(getOperation(C.ctx, other.id)).rejects.toThrow();
   });
 });
 
@@ -177,9 +191,14 @@ describe("provas de recolha e entrega", () => {
     const pick = await recordShipmentProof(
       A.ctx,
       s.id,
-      proofSchema.parse({ kind: "PICKUP", latitude: "-8.81", longitude: "13.23" }),
+      proofSchema.parse({ kind: "PICKUP", latitude: "-8.812345678", longitude: "13.23456789" }),
     );
-    expect(pick.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    // O hash confere com os valores guardados (Decimal(9,6)).
+    const stored = await prisma.shipmentProof.findUniqueOrThrow({ where: { id: pick.id } });
+    const { id: _id, organizationId: _o, recordedById: _r, receivedAt: _rc, contentHash, ...rest } = stored;
+    expect(proofContentHash({ ...rest, latitude: Number(rest.latitude), longitude: Number(rest.longitude) })).toBe(
+      contentHash,
+    );
     await transitionShipment(A.ctx, s.id, "dispatch");
     await expect(
       recordShipmentProof(A.ctx, s.id, proofSchema.parse({ kind: "DELIVERY", recipientName: "Ana" })),
