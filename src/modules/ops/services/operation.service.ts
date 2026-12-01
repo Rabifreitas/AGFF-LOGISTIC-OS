@@ -26,11 +26,11 @@ async function nextOperationReference(tx: Tx, organizationId: string, now = new 
   return formatOperationReference(year, seq);
 }
 
-/** `organizationId` é obrigatório quando `tx` vem do cliente base (sem âmbito de tenant). */
-async function lockOwnOperation(tx: Tx, id: string, organizationId?: string) {
-  const op = await tx.logisticsOperation.findFirst({ where: { id, ...(organizationId ? { organizationId } : {}) } });
+/** Bloqueia e só depois lê, para que o estado devolvido seja o actual (o filtro de organização é explícito). */
+async function lockOwnOperation(tx: Tx, id: string, organizationId: string) {
+  await tx.$executeRaw`SELECT 1 FROM "logistics_operations" WHERE id = ${id} AND organization_id = ${organizationId} FOR UPDATE`;
+  const op = await tx.logisticsOperation.findFirst({ where: { id, organizationId } });
   if (!op) throw new NotFoundError();
-  await tx.$executeRaw`SELECT 1 FROM "logistics_operations" WHERE id = ${id} FOR UPDATE`;
   return op;
 }
 
@@ -177,7 +177,7 @@ export async function attachShipment(ctx: ActorContext, operationId: string, shi
   assertPermission(ctx, "tms.operations.manage");
   assertPermission(ctx, "tms.shipments.manage");
   return tenantDb(ctx.organizationId).$transaction(async (tx) => {
-    const op = await lockOwnOperation(tx, operationId);
+    const op = await lockOwnOperation(tx, operationId, ctx.organizationId);
     assertOpen(op);
     const s = await tx.shipment.findUnique({
       where: { id: shipmentId },
@@ -209,7 +209,7 @@ export async function detachShipment(ctx: ActorContext, operationId: string, shi
   assertPermission(ctx, "tms.operations.manage");
   assertPermission(ctx, "tms.shipments.manage");
   return tenantDb(ctx.organizationId).$transaction(async (tx) => {
-    const op = await lockOwnOperation(tx, operationId);
+    const op = await lockOwnOperation(tx, operationId, ctx.organizationId);
     assertOpen(op);
     const { count } = await tx.shipment.updateMany({
       where: { id: shipmentId, operationId },
@@ -369,7 +369,7 @@ export function isOperationTransition(v: string): v is OperationTransition {
 export async function transitionOperation(ctx: ActorContext, id: string, transition: OperationTransition) {
   assertPermission(ctx, "tms.operations.manage");
   return tenantDb(ctx.organizationId).$transaction(async (tx) => {
-    const op = await lockOwnOperation(tx, id);
+    const op = await lockOwnOperation(tx, id, ctx.organizationId);
     assertOpen(op);
     if (transition === "complete") {
       const open = await tx.shipment.count({
@@ -378,14 +378,30 @@ export async function transitionOperation(ctx: ActorContext, id: string, transit
       if (open > 0) throw new InvalidStateError("ops.errors.openShipments");
     }
     const to = transition === "complete" ? "COMPLETED" : "CANCELLED";
+    let detached: string[] = [];
+    if (transition === "cancel") {
+      // Expedições ainda activas saem da operação cancelada para poderem ser agrupadas noutra.
+      const active = await tx.shipment.findMany({
+        where: { operationId: id, status: { notIn: ["DELIVERED", "CLOSED", "CANCELLED"] } },
+        select: { id: true },
+      });
+      detached = active.map((s) => s.id);
+      if (detached.length) {
+        await tx.shipment.updateMany({ where: { id: { in: detached }, operationId: id }, data: { operationId: null } });
+      }
+    }
     await tx.logisticsOperation.update({ where: { id }, data: { status: to } });
     await recordAudit(tx, ctx, {
       action: `operation.${transition}`,
       entityType: "LogisticsOperation",
       entityId: id,
       before: { status: op.status },
-      after: { status: to },
+      after: { status: to, ...(detached.length ? { detachedShipmentIds: detached } : {}) },
     });
-    await emitOperationEvent(tx, ctx, ctx.organizationId, "operation.status_changed", id, { from: op.status, to });
+    await emitOperationEvent(tx, ctx, ctx.organizationId, "operation.status_changed", id, {
+      from: op.status,
+      to,
+      ...(detached.length ? { detachedShipmentIds: detached } : {}),
+    });
   });
 }
