@@ -194,7 +194,8 @@
     "nonNegative": "Cannot be negative.",
     "coordinate": "Invalid coordinate.",
     "temperature": "Invalid temperature (−100 to 100 °C).",
-    "tempRange": "Max temperature must be ≥ min."
+    "tempRange": "Max temperature must be ≥ min.",
+    "amount": "Invalid amount (up to 2 decimal places)."
   },
   "errors": {
     "forbidden": "You are not allowed to perform this operation.",
@@ -689,7 +690,8 @@
     "legCarrierNotVerified": "A leg's carrier is not verified or its verification has expired.",
     "arrivalBeforeDeparture": "Arrival can't be before departure.",
     "lockedByAuction": "The shipment has an active auction. Cancel it to change route, cargo or legs.",
-    "reasonRequired": "Enter a reason."
+    "reasonRequired": "Enter a reason.",
+    "cancelled": "Shipment cancelled"
   },
   "trk": {
     "title": "Tracking",
@@ -1409,5 +1411,83 @@
       "photoAttached": "Photo evidence attached"
     },
     "operation": "Operation"
+  },
+  "fin": {
+    "title": "Finance",
+    "desc": "Your company's charges, commissions and reversals, by business line.",
+    "adminTitle": "Platform ledger",
+    "adminDesc": "AGFF commission of {platform}% on transport, deducted from the carrier's amount; the commercial partner gets {partner}% of AGFF's commission.",
+    "noMoneyMoves": "Pilot: these entries are bookkeeping records. No payment is processed in the app; invoicing happens outside it.",
+    "empty": "No entries",
+    "emptyDesc": "Commissions appear here when an on-demand freight trip is delivered or an auction is awarded.",
+    "reference": "Reference",
+    "date": "Date",
+    "perspective": "Role",
+    "line": "Business line",
+    "descriptionField": "Description",
+    "counterparty": "Counterparty",
+    "amount": "Amount",
+    "commission": "AGFF commission",
+    "gross": "Gross",
+    "carrierShare": "Carriers",
+    "partnerShare": "Partners",
+    "platformNet": "AGFF net revenue",
+    "client": "Client",
+    "carrier": "Carrier",
+    "partner": "Commercial partner",
+    "viewShipment": "View shipment",
+    "reverses": "Reverses {ref}",
+    "reversedBy": "Reversed by {ref}",
+    "newEntry": "New charge or adjustment",
+    "entries": "Entries",
+    "record": "Record",
+    "recorded": "Entry recorded.",
+    "reverse": "Reverse",
+    "reversed": "Entry reversed.",
+    "reason": "Reason for reversal",
+    "reasonAdjustment": "Reason (required for adjustments)",
+    "clientNif": "Client NIF",
+    "kind": "Type",
+    "amountHint": "Amount (e.g. 25000.00; negative only for adjustments)",
+    "currency": "Currency",
+    "perspectives": {
+      "CLIENT": "Payable",
+      "CARRIER": "Receivable (transport)",
+      "PARTNER": "Partner share"
+    },
+    "lines": {
+      "SAAS": "SaaS",
+      "MARKETPLACE": "Marketplace",
+      "MANAGED_LOGISTICS": "Managed logistics",
+      "TRUST": "Trust"
+    },
+    "kinds": {
+      "CHARGE": "Charge",
+      "ADJUSTMENT": "Adjustment",
+      "REVERSAL": "Reversal"
+    },
+    "referrals": {
+      "title": "Commercial partners",
+      "desc": "The partner who brought in a client gets a share of AGFF's commission on that client's future charges.",
+      "partnerNif": "Partner NIF",
+      "notes": "Notes",
+      "save": "Save partner",
+      "saved": "Commercial partner saved.",
+      "active": "Active",
+      "ended": "Ended",
+      "transition": {
+        "end": "End"
+      }
+    },
+    "errors": {
+      "cannotReverseReversal": "A reversal cannot be reversed.",
+      "alreadyReversed": "This entry has already been reversed.",
+      "organizationNotFound": "No company has that NIF.",
+      "zeroAmount": "The amount cannot be zero.",
+      "negativeCharge": "A charge cannot be negative; use an adjustment.",
+      "reasonRequired": "Give the reason for the adjustment.",
+      "selfReferral": "A client cannot be its own partner.",
+      "referralEnded": "This referral has already ended."
+    }
   }
 }

@@ -194,7 +194,8 @@
     "nonNegative": "Não pode ser negativo.",
     "coordinate": "Coordenada inválida.",
     "temperature": "Temperatura inválida (−100 a 100 °C).",
-    "tempRange": "A temperatura máxima tem de ser ≥ mínima."
+    "tempRange": "A temperatura máxima tem de ser ≥ mínima.",
+    "amount": "Valor inválido (até 2 casas decimais)."
   },
   "errors": {
     "forbidden": "Não tem permissão para esta operação.",
@@ -689,7 +690,8 @@
     "legCarrierNotVerified": "O transportador de uma perna não está verificado ou a verificação expirou.",
     "arrivalBeforeDeparture": "A chegada não pode ser antes da partida.",
     "lockedByAuction": "A expedição tem um leilão activo. Cancele-o para alterar rota, carga ou pernas.",
-    "reasonRequired": "Indique o motivo."
+    "reasonRequired": "Indique o motivo.",
+    "cancelled": "Expedição cancelada"
   },
   "trk": {
     "title": "Tracking",
@@ -1409,5 +1411,83 @@
       "photoAttached": "Evidência fotográfica anexada"
     },
     "operation": "Operação"
+  },
+  "fin": {
+    "title": "Financeiro",
+    "desc": "Cobranças, comissões e estornos da sua empresa, por linha de negócio.",
+    "adminTitle": "Razão financeiro da plataforma",
+    "adminDesc": "Comissão AGFF de {platform}% sobre o transporte, deduzida ao valor da transportadora; o parceiro comercial recebe {partner}% da comissão AGFF.",
+    "noMoneyMoves": "Piloto: estes lançamentos são registo contabilístico. Nenhum pagamento é processado na aplicação; a facturação é feita fora dela.",
+    "empty": "Sem lançamentos",
+    "emptyDesc": "As comissões aparecem aqui quando um Frete Imediato é entregue ou um leilão é adjudicado.",
+    "reference": "Referência",
+    "date": "Data",
+    "perspective": "Papel",
+    "line": "Linha de negócio",
+    "descriptionField": "Descrição",
+    "counterparty": "Contraparte",
+    "amount": "Valor",
+    "commission": "Comissão AGFF",
+    "gross": "Bruto",
+    "carrierShare": "Transportadoras",
+    "partnerShare": "Parceiros",
+    "platformNet": "Receita AGFF líquida",
+    "client": "Cliente",
+    "carrier": "Transportadora",
+    "partner": "Parceiro comercial",
+    "viewShipment": "Ver expedição",
+    "reverses": "Estorna {ref}",
+    "reversedBy": "Estornado por {ref}",
+    "newEntry": "Nova cobrança ou ajuste",
+    "entries": "Lançamentos",
+    "record": "Registar",
+    "recorded": "Lançamento registado.",
+    "reverse": "Estornar",
+    "reversed": "Lançamento estornado.",
+    "reason": "Motivo do estorno",
+    "reasonAdjustment": "Motivo (obrigatório em ajustes)",
+    "clientNif": "NIF do cliente",
+    "kind": "Tipo",
+    "amountHint": "Valor (ex.: 25000.00; negativo só em ajustes)",
+    "currency": "Moeda",
+    "perspectives": {
+      "CLIENT": "A pagar",
+      "CARRIER": "A receber (transporte)",
+      "PARTNER": "Parte de parceiro"
+    },
+    "lines": {
+      "SAAS": "SaaS",
+      "MARKETPLACE": "Marketplace",
+      "MANAGED_LOGISTICS": "Logística gerida",
+      "TRUST": "Trust"
+    },
+    "kinds": {
+      "CHARGE": "Cobrança",
+      "ADJUSTMENT": "Ajuste",
+      "REVERSAL": "Estorno"
+    },
+    "referrals": {
+      "title": "Parceiros comerciais",
+      "desc": "O parceiro que angariou um cliente recebe uma parte da comissão AGFF nas cobranças futuras desse cliente.",
+      "partnerNif": "NIF do parceiro",
+      "notes": "Notas",
+      "save": "Guardar parceiro",
+      "saved": "Parceiro comercial guardado.",
+      "active": "Activo",
+      "ended": "Terminado",
+      "transition": {
+        "end": "Terminar"
+      }
+    },
+    "errors": {
+      "cannotReverseReversal": "Um estorno não pode ser estornado.",
+      "alreadyReversed": "Este lançamento já foi estornado.",
+      "organizationNotFound": "Não existe nenhuma empresa com esse NIF.",
+      "zeroAmount": "O valor não pode ser zero.",
+      "negativeCharge": "Uma cobrança não pode ser negativa; use um ajuste.",
+      "reasonRequired": "Indique o motivo do ajuste.",
+      "selfReferral": "Um cliente não pode ser parceiro de si próprio.",
+      "referralEnded": "Esta angariação já terminou."
+    }
   }
 }

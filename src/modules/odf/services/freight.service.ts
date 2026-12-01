@@ -1,3 +1,4 @@
+import { recordTransportCommission } from "@/modules/fin/services/ledger.service";
 import { randomInt } from "node:crypto";
 import { sendPushToUser } from "@/modules/push/push.service";
 import type { FreightRequestStatus, Prisma, VehicleCategory } from "@prisma/client";
@@ -773,6 +774,10 @@ async function completeStep(
     shipmentId: string | null;
     organizationId: string;
     driverUserId: string | null;
+    providerOrganizationId: string | null;
+    reference: string;
+    currency: string;
+    price: Prisma.Decimal;
   },
   step: TripStep,
   location: LocationInput | null,
@@ -829,6 +834,19 @@ async function completeStep(
     data: { status: def.to, ...(step === "deliver" ? { deliveredAt: now } : {}) },
   });
   if (count !== 1) throw new InvalidStateError("shp.concurrentChange");
+  if (step === "deliver" && request.providerOrganizationId) {
+    await recordTransportCommission(tx, actor, {
+      source: "FREIGHT_REQUEST",
+      sourceId: request.id,
+      shipmentId: request.shipmentId,
+      clientOrganizationId: request.organizationId,
+      carrierOrganizationId: request.providerOrganizationId,
+      currency: request.currency,
+      gross: request.price,
+      description: `Frete Imediato ${request.reference}`,
+      occurredAt: now,
+    });
+  }
   await recordAudit(tx, actor, {
     action: `freight.${step}`,
     entityType: "FreightRequest",

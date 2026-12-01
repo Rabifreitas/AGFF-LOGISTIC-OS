@@ -190,6 +190,20 @@ describe("frete imediato (preço tabelado, motorista mais próximo)", () => {
     ]);
     expect(proofs.every((p) => p.driverUserId === d.userId && /^[0-9a-f]{64}$/.test(p.contentHash))).toBe(true);
 
+    // Comissão: 10% do preço fica para a AGFF, o resto para a transportadora; uma só vez por corrida.
+    const entries = await prisma.financialEntry.findMany({ where: { source: "FREIGHT_REQUEST", sourceId: r.id } });
+    expect(entries).toHaveLength(1);
+    const gross = Number(done.request.price);
+    expect(entries[0]).toMatchObject({
+      organizationId: Shipper.organization.id,
+      carrierOrganizationId: done.request.providerOrganizationId,
+      businessLine: "MARKETPLACE",
+      kind: "CHARGE",
+      shipmentId: shipment.id,
+    });
+    expect(Number(entries[0].platformAmount)).toBeCloseTo(Math.round(gross * 10) / 100, 2);
+    expect(Number(entries[0].carrierAmount) + Number(entries[0].platformAmount)).toBeCloseTo(gross, 2);
+
     await rateRequest(Shipper.ctx, r.id, { rating: 5, comment: null });
     await expect(rateRequest(Shipper.ctx, r.id, { rating: 1, comment: null })).rejects.toThrow();
     expect((await getOwnRequest(Shipper.ctx, r.id)).trust?.score).toBe(100);

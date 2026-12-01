@@ -119,6 +119,11 @@ model Organization {
   operationPartiesOwned OperationParty[]     @relation("OperationPartyOwner")
   operationMemberships  OperationParty[]     @relation("OperationPartyMember")
   shipmentProofs        ShipmentProof[]
+  financialEntries      FinancialEntry[]     @relation("FinancialEntryClient")
+  carrierEntries        FinancialEntry[]     @relation("FinancialEntryCarrier")
+  partnerEntries        FinancialEntry[]     @relation("FinancialEntryPartner")
+  referredBy            CommercialReferral?  @relation("ReferralClient")
+  referrals             CommercialReferral[] @relation("ReferralPartner")
 
   @@index([status])
   @@map("organizations")

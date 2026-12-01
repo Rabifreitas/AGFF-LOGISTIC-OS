@@ -224,6 +224,20 @@ describe("Adjudicação", () => {
     expect(loser.shipper).toBeNull();
     expect((await listOwnBids(P2.ctx))[0]?.id).toBe(b2.id);
     await expect(awardAuction(Shipper.ctx, a.id, b2.id)).rejects.toThrow("mkt.auction.notClosed");
+
+    const [entry] = await prisma.financialEntry.findMany({ where: { source: "AUCTION", sourceId: a.id } });
+    expect(entry).toMatchObject({ carrierOrganizationId: P1.organization.id, shipmentId: s.id, kind: "CHARGE" });
+    expect([entry.grossAmount, entry.carrierAmount, entry.platformAmount, entry.partnerAmount].map(String)).toEqual([
+      "12000",
+      "10800",
+      "1200",
+      "0",
+    ]);
+    // Cancelar a expedição adjudicada estorna a comissão.
+    await transitionShipment(Shipper.ctx, s.id, "cancel");
+    const reversal = await prisma.financialEntry.findUniqueOrThrow({ where: { reversesId: entry.id } });
+    expect(reversal).toMatchObject({ kind: "REVERSAL", reason: "shp.cancelled" });
+    expect(String(reversal.platformAmount)).toBe("-1200");
   });
 
   it("não adjudica a prestador suspenso entretanto e permite cancelar", async () => {

@@ -112,5 +112,12 @@ export const MODULES: ModuleEntry[] = [
   },
   { code: "TMS", key: "transport", permission: "tms.shipments.read", phase: 2, status: "planned" },
   { code: "SUP", key: "procurement", permission: "sup.procurement.read", phase: 3, status: "planned" },
-  { code: "FIN", key: "finance", permission: "fin.invoices.read", phase: 3, status: "planned" },
+  {
+    code: "FIN",
+    key: "finance",
+    href: "/app/finance",
+    permission: "fin.ledger.read",
+    phase: 3,
+    status: "active",
+  },
 ];
