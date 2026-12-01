@@ -780,6 +780,8 @@ async function completeStep(
 ) {
   const def = TRIP_STEPS[step];
   if (request.status !== def.from || !request.shipmentId) throw new InvalidStateError("odf.errors.invalidStep");
+  // Expedição antes do feed de eventos: mesma ordem de bloqueios que attachShipment e transitionShipment.
+  await tx.$executeRaw`SELECT 1 FROM "shipments" WHERE id = ${request.shipmentId} FOR UPDATE`;
   const now = new Date();
   const event = await tx.trackingEvent.create({
     data: {
@@ -809,6 +811,7 @@ async function completeStep(
         recipientCodeVerified: step === "deliver" && source === "DRIVER_APP",
         signatureDataUrl: null,
         photoDocumentId: null,
+        photoVersionId: null,
         latitude: location?.lat ?? null,
         longitude: location?.lng ?? null,
         accuracyM: null,
