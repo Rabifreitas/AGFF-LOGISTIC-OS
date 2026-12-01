@@ -399,7 +399,9 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.signatureDataUrl} alt={t("ops.proofs.signature")} className="mt-1 h-16 bg-white" />
                     )}
-                    {p.photoDocumentId && p.photoVersion ? (
+                    {!canSeeDocuments ? (
+                      p.photoDocumentId && <p className="text-xs text-gray-500">{t("ops.proofs.photoAttached")}</p>
+                    ) : p.photoDocumentId && p.photoVersion ? (
                       <a
                         href={`/api/documents/${p.photoDocumentId}/versions/${p.photoVersion.version}`}
                         className="text-navy-900 block text-xs hover:underline"

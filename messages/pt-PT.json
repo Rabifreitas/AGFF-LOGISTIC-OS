@@ -1405,7 +1405,8 @@
         "supersedesNotFound": "Prova a corrigir não encontrada.",
         "photoWithoutFile": "O documento ainda não tem ficheiro carregado."
       },
-      "photoVersion": "Evidência: v{version} · {file}"
+      "photoVersion": "Evidência: v{version} · {file}",
+      "photoAttached": "Evidência fotográfica anexada"
     },
     "operation": "Operação"
   }

@@ -1405,7 +1405,8 @@
         "supersedesNotFound": "Proof to correct not found.",
         "photoWithoutFile": "The document has no uploaded file yet."
       },
-      "photoVersion": "Evidence: v{version} · {file}"
+      "photoVersion": "Evidence: v{version} · {file}",
+      "photoAttached": "Photo evidence attached"
     },
     "operation": "Operation"
   }
