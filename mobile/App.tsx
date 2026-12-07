@@ -179,7 +179,7 @@ function Home({ onSignOut, onExpired }: { onSignOut: () => void; onExpired: () =
       setHome(h);
       setStaleAt(null);
       await AsyncStorage.setItem(HOME_CACHE, JSON.stringify({ at: new Date().toISOString(), h }));
-      if (h.presence?.online && h.vehicle) startLocation().catch(() => undefined);
+      if ((h.presence?.online && h.vehicle) || h.trip) startLocation().catch(() => undefined);
       if (h.offer && h.offer.id !== lastOffer.current) {
         lastOffer.current = h.offer.id;
         Vibration.vibrate([0, 500, 250, 500]);
