@@ -107,8 +107,8 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.loginWrap}>
       <Image source={require("./assets/splash-icon.png")} style={s.logo} />
-      <Text style={s.brand}>MOBI LOG</Text>
-      <Text style={s.muted}>{t("title")}</Text>
+      <Text style={[s.brand, { textAlign: "center" }]}>MOBI LOG</Text>
+      <Text style={[s.muted, { textAlign: "center", marginBottom: 12 }]}>{t("title")}</Text>
       <TextInput
         style={s.input}
         placeholder={tm("email")}
@@ -482,7 +482,7 @@ const s = StyleSheet.create({
   logo: { width: 96, height: 96, alignSelf: "center" },
   page: { padding: 16, gap: 14 },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
-  brand: { color: colors.gold, fontSize: 26, fontWeight: "900", letterSpacing: 1, textAlign: "left" },
+  brand: { color: colors.gold, fontSize: 26, fontWeight: "900", letterSpacing: 1 },
   muted: { color: colors.silver, fontSize: 14 },
   text: { color: colors.white, fontSize: 16, fontWeight: "600" },
   small: { color: colors.silver, fontSize: 13 },
