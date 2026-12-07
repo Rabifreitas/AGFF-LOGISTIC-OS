@@ -10,6 +10,7 @@ export const LOCATION_TASK = "mobilog-driver-location";
 export const OFFER_CHANNEL = "offers";
 const NOTIFIED_KEY = "mobilog.notifiedOffer";
 const LAST_FIX_KEY = "mobilog.lastFix";
+export const DRIVER_KEYS = [NOTIFIED_KEY, LAST_FIX_KEY];
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({

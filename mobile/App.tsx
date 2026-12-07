@@ -21,7 +21,15 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { api, ApiError, clearToken, getToken, NetworkError, setToken, type DriverHome } from "./src/api";
-import { notifyOffer, pendingFix, sendFix, setupNotifications, startLocation, stopLocation } from "./src/background";
+import {
+  DRIVER_KEYS,
+  notifyOffer,
+  pendingFix,
+  sendFix,
+  setupNotifications,
+  startLocation,
+  stopLocation,
+} from "./src/background";
 import { colors } from "./src/config";
 import {
   category,
@@ -39,6 +47,8 @@ import {
 } from "./src/i18n";
 
 const HOME_CACHE = "mobilog.home";
+/** Dados guardados de um motorista nunca podem aparecer a outro que entre no mesmo telemóvel. */
+const clearDriverCache = () => AsyncStorage.multiRemove([HOME_CACHE, ...DRIVER_KEYS]);
 const NEXT_STEP = { ACCEPTED: "arrive", AT_PICKUP: "pickUp", IN_TRANSIT: "deliver" } as const;
 
 export default function App() {
@@ -58,18 +68,20 @@ export default function App() {
               await stopLocation();
               await api("/auth/logout", {}).catch(() => undefined);
               await clearToken();
-              await AsyncStorage.removeItem(HOME_CACHE);
+              await clearDriverCache();
               setTok(null);
             }}
             onExpired={async () => {
               await stopLocation();
               await clearToken();
+              await clearDriverCache();
               setTok(null);
             }}
           />
         ) : (
           <Login
             onToken={async (v) => {
+              await clearDriverCache();
               await setToken(v);
               setTok(v);
             }}
