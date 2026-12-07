@@ -53,8 +53,15 @@ export async function notifyOffer(offer: { id: string }, distanceKm?: string) {
 
 type Fix = { lat: number; lng: number; at: number };
 
+/** O servidor grava a hora de recepção e usa a posição no despacho: uma leitura antiga já não serve. */
+const MAX_FIX_AGE_MS = 2 * 60_000;
+
 /** Envia a posição mais recente; sem rede guarda-a e volta a tentar na próxima leitura de GPS. */
 export async function sendFix(fix: Fix): Promise<Poll | null> {
+  if (Date.now() - fix.at > MAX_FIX_AGE_MS) {
+    await AsyncStorage.removeItem(LAST_FIX_KEY);
+    return null;
+  }
   try {
     const poll = await api<Poll>("/driver/location", { lat: fix.lat, lng: fix.lng });
     await AsyncStorage.removeItem(LAST_FIX_KEY);

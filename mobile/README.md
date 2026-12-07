@@ -10,8 +10,8 @@ mesmo servidor Next.js; não tem lógica de negócio própria.
   `expo-task-manager`) que envia o GPS a cada ~15 s para `POST /driver/location`. A resposta indica a oferta
   pendente e a app toca um alerta local (canal `offers`, som + vibração), mesmo com o ecrã bloqueado.
   Não é preciso Firebase.
-- **Sem rede**: a última posição fica guardada e é enviada na leitura seguinte; o ecrã mostra os últimos
-  dados conhecidos com a hora.
+- **Sem rede**: a última posição fica guardada e é reenviada na leitura seguinte, se tiver menos de 2 minutos
+  (o despacho usa-a como posição actual); o ecrã mostra os últimos dados conhecidos com a hora.
 
 ## Desenvolvimento
 
