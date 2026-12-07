@@ -446,11 +446,13 @@ export async function ingestPositions(device: AuthenticatedDevice, batch: Positi
           select: { id: true },
         });
         if (covered) continue;
+        // Não antes da criação da regra (regra criada a meio de uma falha já longa).
+        const occurredAt = new Date(Math.max(prevSeen.getTime() + limitMs, rule.createdAt.getTime()));
         await raiseAlert(tx, current, {
           ruleId: rule.id,
           kind: "DEVICE_OFFLINE",
           vehicleId,
-          occurredAt: new Date(prevSeen.getTime() + limitMs),
+          occurredAt,
           details: {
             ruleName: rule.name,
             offlineMinutes: rule.offlineMinutes,
