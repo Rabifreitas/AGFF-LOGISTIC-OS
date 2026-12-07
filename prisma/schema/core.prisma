@@ -116,14 +116,22 @@ model Organization {
   apiClients            ApiClient[]
   outboxEvents          OutboxEvent[]
   logisticsOperations   LogisticsOperation[]
-  operationPartiesOwned OperationParty[]     @relation("OperationPartyOwner")
-  operationMemberships  OperationParty[]     @relation("OperationPartyMember")
+  operationPartiesOwned OperationParty[]      @relation("OperationPartyOwner")
+  operationMemberships  OperationParty[]      @relation("OperationPartyMember")
   shipmentProofs        ShipmentProof[]
-  financialEntries      FinancialEntry[]     @relation("FinancialEntryClient")
-  carrierEntries        FinancialEntry[]     @relation("FinancialEntryCarrier")
-  partnerEntries        FinancialEntry[]     @relation("FinancialEntryPartner")
-  referredBy            CommercialReferral?  @relation("ReferralClient")
-  referrals             CommercialReferral[] @relation("ReferralPartner")
+  financialEntries      FinancialEntry[]      @relation("FinancialEntryClient")
+  carrierEntries        FinancialEntry[]      @relation("FinancialEntryCarrier")
+  partnerEntries        FinancialEntry[]      @relation("FinancialEntryPartner")
+  referredBy            CommercialReferral?   @relation("ReferralClient")
+  referrals             CommercialReferral[]  @relation("ReferralPartner")
+  telemetryDevices      TelemetryDevice[]
+  deviceCredentials     DeviceCredential[]
+  deviceBindings        DeviceBinding[]
+  positions             Position[]
+  geofences             Geofence[]
+  deviceGeofenceStates  DeviceGeofenceState[]
+  alertRules            AlertRule[]
+  telemetryAlerts       TelemetryAlert[]
 
   @@index([status])
   @@map("organizations")

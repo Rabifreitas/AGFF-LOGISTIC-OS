@@ -66,7 +66,8 @@
     "home": "Home",
     "operations": "Operations",
     "alerts": "Alerts",
-    "profile": "Profile"
+    "profile": "Profile",
+    "telemetry": "Telemetry"
   },
   "landing": {
     "tagline": "Smart mobility for Angola and Africa",
@@ -1491,5 +1492,129 @@
       "referralEnded": "This referral has already ended."
     },
     "search": "Reference, client NIF or name"
+  },
+  "tel": {
+    "title": "Telemetry",
+    "desc": "GPS devices, positions, route history, geofences and alerts.",
+    "back": "← Telemetry",
+    "inactive": "Inactive",
+    "toggle": {
+      "activate": "Activate",
+      "deactivate": "Deactivate"
+    },
+    "kinds": {
+      "GPS_TRACKER": "GPS tracker",
+      "PHONE": "Phone",
+      "OBD": "OBD",
+      "AIS": "AIS (maritime)",
+      "OTHER": "Other"
+    },
+    "deviceStatus": {
+      "ACTIVE": "Active",
+      "REVOKED": "Revoked"
+    },
+    "ruleKinds": {
+      "GEOFENCE_ENTER": "Geofence entry",
+      "GEOFENCE_EXIT": "Geofence exit",
+      "OVERSPEED": "Speeding",
+      "DEVICE_OFFLINE": "Device offline"
+    },
+    "alertStatus": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    },
+    "devices": {
+      "title": "Devices",
+      "device": "Device",
+      "empty": "No devices yet.",
+      "emptyDesc": "Register a GPS tracker to see vehicles on the map.",
+      "register": "Register device",
+      "registerHint": "Each device gets its own key to send positions to /api/v1/telemetry/positions.",
+      "registered": "Device registered.",
+      "rotated": "New key created; previous keys no longer work.",
+      "tokenOnce": "Copy this key now and configure it on the device. It won't be shown again.",
+      "name": "Name",
+      "serial": "Serial no. / IMEI",
+      "kind": "Type",
+      "vehicle": "Vehicle",
+      "lastSeen": "Last contact",
+      "lastPosition": "Last position",
+      "speed": "Speed",
+      "status": "Status",
+      "online": "Online",
+      "offline": "No signal",
+      "rotate": "Create new key",
+      "rotateHint": "The current key stops working immediately.",
+      "bind": "Link vehicle",
+      "noVehicles": "No active vehicles in the fleet.",
+      "bindings": "Vehicle links",
+      "notBound": "No vehicle linked.",
+      "boundAt": "From",
+      "unboundAt": "Until",
+      "current": "Current",
+      "keys": "Device keys",
+      "keyPrefix": "Key",
+      "createdAt": "Created",
+      "transition": {
+        "unbind": "Unlink vehicle",
+        "revoke": "Revoke device"
+      }
+    },
+    "history": {
+      "title": "Position history",
+      "from": "From",
+      "to": "To",
+      "show": "Show",
+      "count": "{n} positions in the period (max 2000).",
+      "recorded": "Recorded",
+      "received": "Received",
+      "coords": "Coordinates"
+    },
+    "geofences": {
+      "title": "Geofences",
+      "empty": "No geofences yet.",
+      "create": "Create geofence",
+      "created": "Geofence created.",
+      "name": "Name",
+      "lat": "Centre latitude",
+      "lng": "Centre longitude",
+      "radius": "Radius (m)"
+    },
+    "rules": {
+      "title": "Alert rules",
+      "empty": "No rules yet.",
+      "create": "Create rule",
+      "created": "Rule created.",
+      "name": "Name",
+      "kind": "Type",
+      "geofence": "Geofence",
+      "speedLimit": "Limit (km/h)",
+      "offlineMinutes": "Minutes without signal",
+      "condition": "Condition",
+      "offlineFor": "{n} min without signal"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "empty": "No open alerts, and none resolved in the last 24 hours.",
+      "when": "When",
+      "kind": "Type",
+      "rule": "Rule",
+      "status": "Status",
+      "transition": {
+        "acknowledge": "Acknowledge",
+        "resolve": "Resolve"
+      }
+    },
+    "errors": {
+      "duplicateSerial": "A device with this serial number already exists.",
+      "deviceRevoked": "The device is revoked.",
+      "vehicleNotFound": "Vehicle not found.",
+      "notBound": "The device isn't linked to a vehicle.",
+      "geofenceNotFound": "Geofence not found.",
+      "alertState": "The alert is no longer in that state.",
+      "radius": "The radius must be between 10 m and 100 km.",
+      "keyRevoked": "The device key has been revoked."
+    }
   }
 }

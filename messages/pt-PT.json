@@ -66,7 +66,8 @@
     "home": "Início",
     "operations": "Operações",
     "alerts": "Alertas",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "telemetry": "Telemetria"
   },
   "landing": {
     "tagline": "Mobilidade inteligente para Angola e África",
@@ -1491,5 +1492,129 @@
       "referralEnded": "Esta angariação já terminou."
     },
     "search": "Referência, NIF ou nome do cliente"
+  },
+  "tel": {
+    "title": "Telemetria",
+    "desc": "Dispositivos GPS, posições, histórico de trajectos, geofences e alertas.",
+    "back": "← Telemetria",
+    "inactive": "Inactiva",
+    "toggle": {
+      "activate": "Activar",
+      "deactivate": "Desactivar"
+    },
+    "kinds": {
+      "GPS_TRACKER": "Rastreador GPS",
+      "PHONE": "Telemóvel",
+      "OBD": "OBD",
+      "AIS": "AIS (marítimo)",
+      "OTHER": "Outro"
+    },
+    "deviceStatus": {
+      "ACTIVE": "Activo",
+      "REVOKED": "Revogado"
+    },
+    "ruleKinds": {
+      "GEOFENCE_ENTER": "Entrada em geofence",
+      "GEOFENCE_EXIT": "Saída de geofence",
+      "OVERSPEED": "Excesso de velocidade",
+      "DEVICE_OFFLINE": "Dispositivo sem sinal"
+    },
+    "alertStatus": {
+      "OPEN": "Aberto",
+      "ACKNOWLEDGED": "Reconhecido",
+      "RESOLVED": "Resolvido"
+    },
+    "devices": {
+      "title": "Dispositivos",
+      "device": "Dispositivo",
+      "empty": "Ainda não há dispositivos.",
+      "emptyDesc": "Registe um rastreador GPS para ver as viaturas no mapa.",
+      "register": "Registar dispositivo",
+      "registerHint": "Cada dispositivo recebe uma chave própria para enviar posições para /api/v1/telemetry/positions.",
+      "registered": "Dispositivo registado.",
+      "rotated": "Nova chave criada; as anteriores deixaram de funcionar.",
+      "tokenOnce": "Copie esta chave agora e configure-a no dispositivo. Não volta a ser mostrada.",
+      "name": "Nome",
+      "serial": "N.º de série / IMEI",
+      "kind": "Tipo",
+      "vehicle": "Viatura",
+      "lastSeen": "Última comunicação",
+      "lastPosition": "Última posição",
+      "speed": "Velocidade",
+      "status": "Estado",
+      "online": "Online",
+      "offline": "Sem sinal",
+      "rotate": "Criar nova chave",
+      "rotateHint": "A chave actual deixa de funcionar de imediato.",
+      "bind": "Associar viatura",
+      "noVehicles": "Não há viaturas activas na frota.",
+      "bindings": "Associações a viaturas",
+      "notBound": "Sem viatura associada.",
+      "boundAt": "Desde",
+      "unboundAt": "Até",
+      "current": "Actual",
+      "keys": "Chaves do dispositivo",
+      "keyPrefix": "Chave",
+      "createdAt": "Criada",
+      "transition": {
+        "unbind": "Desassociar viatura",
+        "revoke": "Revogar dispositivo"
+      }
+    },
+    "history": {
+      "title": "Histórico de posições",
+      "from": "De",
+      "to": "Até",
+      "show": "Mostrar",
+      "count": "{n} posições no período (máx. 2000).",
+      "recorded": "Registada",
+      "received": "Recebida",
+      "coords": "Coordenadas"
+    },
+    "geofences": {
+      "title": "Geofences",
+      "empty": "Ainda não há geofences.",
+      "create": "Criar geofence",
+      "created": "Geofence criada.",
+      "name": "Nome",
+      "lat": "Latitude do centro",
+      "lng": "Longitude do centro",
+      "radius": "Raio (m)"
+    },
+    "rules": {
+      "title": "Regras de alerta",
+      "empty": "Ainda não há regras.",
+      "create": "Criar regra",
+      "created": "Regra criada.",
+      "name": "Nome",
+      "kind": "Tipo",
+      "geofence": "Geofence",
+      "speedLimit": "Limite (km/h)",
+      "offlineMinutes": "Minutos sem sinal",
+      "condition": "Condição",
+      "offlineFor": "{n} min sem sinal"
+    },
+    "alerts": {
+      "title": "Alertas",
+      "empty": "Sem alertas abertos nem resolvidos nas últimas 24 horas.",
+      "when": "Quando",
+      "kind": "Tipo",
+      "rule": "Regra",
+      "status": "Estado",
+      "transition": {
+        "acknowledge": "Reconhecer",
+        "resolve": "Resolver"
+      }
+    },
+    "errors": {
+      "duplicateSerial": "Já existe um dispositivo com este número de série.",
+      "deviceRevoked": "O dispositivo está revogado.",
+      "vehicleNotFound": "Viatura não encontrada.",
+      "notBound": "O dispositivo não está associado a nenhuma viatura.",
+      "geofenceNotFound": "Geofence não encontrada.",
+      "alertState": "O alerta já não está nesse estado.",
+      "radius": "O raio tem de estar entre 10 m e 100 km.",
+      "keyRevoked": "A chave do dispositivo foi revogada."
+    }
   }
 }

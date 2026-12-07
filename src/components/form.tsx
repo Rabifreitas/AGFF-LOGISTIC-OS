@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useId, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { ActionState } from "@/modules/iam/action-result";
@@ -91,12 +91,13 @@ export function Field({
   placeholder?: string;
 }) {
   const msg = useMsg();
+  const id = useId();
   const errors = state.fieldErrors?.[name];
   return (
     <div>
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
-        id={name}
+        id={id}
         name={name}
         type={type}
         defaultValue={defaultValue ?? undefined}
@@ -129,10 +130,11 @@ export function SelectField({
   state: ActionState;
 }) {
   const msg = useMsg();
+  const id = useId();
   return (
     <div>
-      <Label htmlFor={name}>{label}</Label>
-      <Select id={name} name={name} defaultValue={defaultValue}>
+      <Label htmlFor={id}>{label}</Label>
+      <Select id={id} name={name} defaultValue={defaultValue}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

@@ -40,6 +40,15 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "LogisticsOperation",
   "OperationParty",
   "ShipmentProof",
+  // Fase C (ingestão autenticada pelo dispositivo usa tenantDb da organização do dispositivo)
+  "TelemetryDevice",
+  "DeviceCredential",
+  "DeviceBinding",
+  "Position",
+  "Geofence",
+  "DeviceGeofenceState",
+  "AlertRule",
+  "TelemetryAlert",
 ]);
 
 const WHERE_OPERATIONS = new Set([

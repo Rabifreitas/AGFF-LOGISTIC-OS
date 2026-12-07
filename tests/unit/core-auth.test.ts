@@ -80,7 +80,7 @@ describe("contas de serviço e API v1", () => {
     expect(doc.openapi).toBe("3.1.0");
     expect(doc.servers[0].url).toBe("https://example.test/api/v1");
     expect(Object.keys(doc.paths).sort()).toEqual(
-      ["/events", "/shipments", "/shipments/{id}", "/shipments/{id}/tracking-events"].sort(),
+      ["/events", "/shipments", "/shipments/{id}", "/shipments/{id}/tracking-events", "/telemetry/positions"].sort(),
     );
   });
 });
