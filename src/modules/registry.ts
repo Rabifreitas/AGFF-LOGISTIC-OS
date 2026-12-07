@@ -70,6 +70,14 @@ export const MODULES: ModuleEntry[] = [
     status: "active",
   },
   {
+    code: "TEL",
+    key: "telemetry",
+    href: "/app/telemetry",
+    permission: "tel.devices.read",
+    phase: 3,
+    status: "active",
+  },
+  {
     code: "DRV",
     key: "driver",
     href: "/app/driver",

@@ -128,6 +128,32 @@ export function openApiDocument(serverUrl: string) {
           },
         },
       },
+      "/telemetry/positions": {
+        post: {
+          summary: "Send device positions (batch)",
+          description:
+            "Authenticated with the device key shown when the device is registered in Telemetria " +
+            "(`Authorization: Bearer mld_…`), not with an API key. Send up to 500 positions; devices that were offline " +
+            "can resend what they stored. Positions with a `messageId` already received are ignored; without one, " +
+            "the id is derived from time and coordinates. Positions older than the last one received are kept in the " +
+            "history but do not trigger geofence or speed alerts. More than 5 min in the future or 30 days old: rejected.",
+          security: [{ deviceKey: [] }],
+          requestBody: { required: true, content: { "application/json": { schema: ref("PositionBatch") } } },
+          responses: {
+            "202": {
+              description: "Batch processed",
+              content: {
+                "application/json": { schema: { type: "object", properties: { data: ref("PositionBatchResult") } } },
+              },
+            },
+            "401": {
+              description: "Missing, invalid or revoked device key",
+              content: { "application/json": { schema: ref("Error") } },
+            },
+            "422": { description: "Invalid batch", content: { "application/json": { schema: ref("Error") } } },
+          },
+        },
+      },
       "/events": {
         get: {
           summary: "Organization event feed (transactional outbox)",
@@ -164,8 +190,46 @@ export function openApiDocument(serverUrl: string) {
       },
     },
     components: {
-      securitySchemes: { apiKey: { type: "http", scheme: "bearer", bearerFormat: "mlk_<prefix>_<secret>" } },
+      securitySchemes: {
+        apiKey: { type: "http", scheme: "bearer", bearerFormat: "mlk_<prefix>_<secret>" },
+        deviceKey: { type: "http", scheme: "bearer", bearerFormat: "mld_<prefix>_<secret>" },
+      },
       schemas: {
+        PositionBatch: {
+          type: "object",
+          required: ["positions"],
+          properties: {
+            positions: {
+              type: "array",
+              minItems: 1,
+              maxItems: 500,
+              items: {
+                type: "object",
+                required: ["recordedAt", "lat", "lng"],
+                properties: {
+                  messageId: { type: "string", maxLength: 100 },
+                  recordedAt: { type: "string", format: "date-time" },
+                  lat: { type: "number", minimum: -90, maximum: 90 },
+                  lng: { type: "number", minimum: -180, maximum: 180 },
+                  speedKmh: { type: "number", minimum: 0 },
+                  headingDeg: { type: "integer", minimum: 0, maximum: 359 },
+                  accuracyM: { type: "number", minimum: 0 },
+                },
+              },
+            },
+          },
+        },
+        PositionBatchResult: {
+          type: "object",
+          properties: {
+            accepted: { type: "integer" },
+            duplicates: { type: "integer" },
+            rejected: { type: "integer" },
+            geofencesEntered: { type: "integer" },
+            geofencesExited: { type: "integer" },
+            alertsRaised: { type: "integer" },
+          },
+        },
         Error: {
           type: "object",
           required: ["error"],

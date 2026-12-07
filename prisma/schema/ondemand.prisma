@@ -47,6 +47,9 @@ model Vehicle {
   driver         User?            @relation("VehicleDriver", fields: [driverUserId], references: [id], onDelete: SetNull)
   offers         FreightOffer[]
   requests       FreightRequest[]
+  deviceBindings DeviceBinding[]
+  positions      Position[]
+  alerts         TelemetryAlert[]
 
   @@unique([organizationId, plate])
   @@index([organizationId])

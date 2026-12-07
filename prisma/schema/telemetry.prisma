@@ -1,0 +1,200 @@
+// Fase C — MOBI TELEMETRY & CONTROL (P0): dispositivos, credenciais, associação a viaturas, posições,
+// geofences e alertas por regras.
+
+enum DeviceKind {
+  GPS_TRACKER
+  PHONE
+  OBD
+  AIS
+  OTHER
+}
+
+enum DeviceStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum AlertRuleKind {
+  GEOFENCE_ENTER
+  GEOFENCE_EXIT
+  OVERSPEED
+  DEVICE_OFFLINE
+}
+
+enum TelemetryAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+/// Dispositivo que reporta posições (rastreador GPS, telemóvel, OBD, AIS…).
+model TelemetryDevice {
+  id             String                @id @default(cuid())
+  organizationId String                @map("organization_id")
+  name           String
+  serial         String
+  kind           DeviceKind
+  status         DeviceStatus          @default(ACTIVE)
+  lastSeenAt     DateTime?             @map("last_seen_at")
+  lastRecordedAt DateTime?             @map("last_recorded_at")
+  lastLatitude   Decimal?              @map("last_latitude") @db.Decimal(9, 6)
+  lastLongitude  Decimal?              @map("last_longitude") @db.Decimal(9, 6)
+  lastSpeedKmh   Decimal?              @map("last_speed_kmh") @db.Decimal(6, 1)
+  revokedAt      DateTime?             @map("revoked_at")
+  createdById    String?               @map("created_by_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  credentials    DeviceCredential[]
+  bindings       DeviceBinding[]
+  positions      Position[]
+  geofenceStates DeviceGeofenceState[]
+  alerts         TelemetryAlert[]
+
+  @@unique([organizationId, serial])
+  @@index([organizationId, status])
+  @@map("telemetry_devices")
+}
+
+/// Chave individual do dispositivo (só o hash é guardado). Rodar a chave revoga a anterior.
+model DeviceCredential {
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  deviceId       String          @map("device_id")
+  keyPrefix      String          @unique @map("key_prefix")
+  keyHash        String          @map("key_hash")
+  createdById    String?         @map("created_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  lastUsedAt     DateTime?       @map("last_used_at")
+  revokedAt      DateTime?       @map("revoked_at")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  device         TelemetryDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId])
+  @@map("device_credentials")
+}
+
+/// Associação dispositivo → viatura ao longo do tempo (no máximo uma activa por dispositivo).
+model DeviceBinding {
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  deviceId       String          @map("device_id")
+  vehicleId      String          @map("vehicle_id")
+  boundAt        DateTime        @default(now()) @map("bound_at")
+  unboundAt      DateTime?       @map("unbound_at")
+  boundById      String?         @map("bound_by_id")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  device         TelemetryDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, boundAt])
+  @@index([vehicleId, boundAt])
+  @@map("device_bindings")
+}
+
+/// Posição GPS. messageId deduplica reenvios (store-and-forward); recordedAt é a hora do dispositivo.
+model Position {
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  deviceId       String          @map("device_id")
+  vehicleId      String?         @map("vehicle_id")
+  messageId      String          @map("message_id")
+  recordedAt     DateTime        @map("recorded_at")
+  receivedAt     DateTime        @default(now()) @map("received_at")
+  latitude       Decimal         @db.Decimal(9, 6)
+  longitude      Decimal         @db.Decimal(9, 6)
+  speedKmh       Decimal?        @map("speed_kmh") @db.Decimal(6, 1)
+  headingDeg     Int?            @map("heading_deg")
+  accuracyM      Decimal?        @map("accuracy_m") @db.Decimal(8, 1)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  device         TelemetryDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle?        @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@unique([deviceId, messageId])
+  @@index([deviceId, recordedAt])
+  @@index([vehicleId, recordedAt])
+  @@index([organizationId, recordedAt])
+  @@map("positions")
+}
+
+/// Zona circular (porto, armazém, cliente…).
+model Geofence {
+  id             String                @id @default(cuid())
+  organizationId String                @map("organization_id")
+  name           String
+  centerLat      Decimal               @map("center_lat") @db.Decimal(9, 6)
+  centerLng      Decimal               @map("center_lng") @db.Decimal(9, 6)
+  radiusM        Int                   @map("radius_m")
+  active         Boolean               @default(true)
+  createdById    String?               @map("created_by_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  states         DeviceGeofenceState[]
+  rules          AlertRule[]
+
+  @@index([organizationId, active])
+  @@map("geofences")
+}
+
+/// Último estado conhecido (dentro/fora) de cada dispositivo em cada geofence, para detectar entradas e saídas.
+model DeviceGeofenceState {
+  organizationId String          @map("organization_id")
+  deviceId       String          @map("device_id")
+  geofenceId     String          @map("geofence_id")
+  inside         Boolean
+  changedAt      DateTime        @map("changed_at")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  device         TelemetryDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  geofence       Geofence        @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, geofenceId])
+  @@map("device_geofence_states")
+}
+
+model AlertRule {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  name           String
+  kind           AlertRuleKind
+  geofenceId     String?          @map("geofence_id")
+  speedLimitKmh  Int?             @map("speed_limit_kmh")
+  offlineMinutes Int?             @map("offline_minutes")
+  active         Boolean          @default(true)
+  createdById    String?          @map("created_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  geofence       Geofence?        @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  alerts         TelemetryAlert[]
+
+  @@index([organizationId, active])
+  @@map("alert_rules")
+}
+
+model TelemetryAlert {
+  id               String               @id @default(cuid())
+  organizationId   String               @map("organization_id")
+  ruleId           String?              @map("rule_id")
+  deviceId         String               @map("device_id")
+  vehicleId        String?              @map("vehicle_id")
+  kind             AlertRuleKind
+  status           TelemetryAlertStatus @default(OPEN)
+  occurredAt       DateTime             @map("occurred_at")
+  latitude         Decimal?             @db.Decimal(9, 6)
+  longitude        Decimal?             @db.Decimal(9, 6)
+  details          Json                 @default("{}")
+  acknowledgedAt   DateTime?            @map("acknowledged_at")
+  acknowledgedById String?              @map("acknowledged_by_id")
+  resolvedAt       DateTime?            @map("resolved_at")
+  resolvedById     String?              @map("resolved_by_id")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rule             AlertRule?           @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  device           TelemetryDevice      @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  vehicle          Vehicle?             @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, occurredAt])
+  @@index([ruleId, deviceId, status])
+  @@map("telemetry_alerts")
+}
