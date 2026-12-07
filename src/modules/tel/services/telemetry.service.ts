@@ -448,10 +448,19 @@ export async function ingestPositions(device: AuthenticatedDevice, batch: Positi
         if (covered) continue;
         // Não antes da criação da regra (regra criada a meio de uma falha já longa).
         const occurredAt = new Date(Math.max(prevSeen.getTime() + limitMs, rule.createdAt.getTime()));
+        // A viatura em que o dispositivo estava quando o limite foi ultrapassado, não a actual.
+        const then = await tx.deviceBinding.findFirst({
+          where: {
+            deviceId: device.id,
+            boundAt: { lte: occurredAt },
+            OR: [{ unboundAt: null }, { unboundAt: { gt: occurredAt } }],
+          },
+          select: { vehicleId: true },
+        });
         await raiseAlert(tx, current, {
           ruleId: rule.id,
           kind: "DEVICE_OFFLINE",
-          vehicleId,
+          vehicleId: then?.vehicleId ?? null,
           occurredAt,
           details: {
             ruleName: rule.name,
