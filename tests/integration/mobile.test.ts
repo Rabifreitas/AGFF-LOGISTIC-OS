@@ -167,7 +167,10 @@ describe("API da app nativa do motorista", () => {
 
   it("logout, troca de password e suspensão cortam o acesso do token", async () => {
     const a = (await signIn()).body.data.token;
+    await online(req("/driver/online", { online: true, location: { lat: -8.805, lng: 13.245 } }, a), noParams);
+    expect((await prisma.driverPresence.findUniqueOrThrow({ where: { userId: driver.userId } })).online).toBe(true);
     expect((await logout(req("/auth/logout", {}, a))).status).toBe(204);
+    expect((await prisma.driverPresence.findUniqueOrThrow({ where: { userId: driver.userId } })).online).toBe(false);
     expect((await home(req("/driver", undefined, a), noParams)).status).toBe(401);
 
     const b = (await signIn()).body.data.token;

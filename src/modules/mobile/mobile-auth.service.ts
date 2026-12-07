@@ -4,6 +4,7 @@ import { loadActorContext } from "@/modules/iam/context-loader";
 import { hasPermission, type ActorContext } from "@/modules/iam/rbac";
 import { authenticate, type LoginFailureCode } from "@/modules/iam/services/auth.service";
 import { validateSession } from "@/modules/iam/services/session.service";
+import { setDriverOnline } from "@/modules/odf/services/freight.service";
 
 export const MOBILE_SESSION_DAYS = 30;
 const TOKEN_RE = /^mlm_[A-Za-z0-9_-]{43}$/;
@@ -69,9 +70,15 @@ export async function authenticateMobile(authorization: string | null, meta: Met
   return loadActorContext(session.userId, session.activeOrganizationId, { sessionId: session.id, ...meta });
 }
 
+/** Termina a sessão do telemóvel; um motorista online passa a offline para não continuar a receber ofertas. */
 export async function mobileLogout(authorization: string | null) {
   const token = bearer(authorization);
   if (!token) return;
+  const ctx = await authenticateMobile(authorization);
+  if (ctx && hasPermission(ctx, "odf.driver")) {
+    const presence = await prisma.driverPresence.findUnique({ where: { userId: ctx.userId } });
+    if (presence?.online && presence.organizationId === ctx.organizationId) await setDriverOnline(ctx, false);
+  }
   await prisma.session.updateMany({
     where: { tokenHash: hashToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
