@@ -75,12 +75,13 @@ export async function mobileLogout(authorization: string | null) {
   const token = bearer(authorization);
   if (!token) return;
   const ctx = await authenticateMobile(authorization);
-  if (ctx && hasPermission(ctx, "odf.driver")) {
-    const presence = await prisma.driverPresence.findUnique({ where: { userId: ctx.userId } });
-    if (presence?.online && presence.organizationId === ctx.organizationId) await setDriverOnline(ctx, false);
-  }
   await prisma.session.updateMany({
     where: { tokenHash: hashToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  if (!ctx || !hasPermission(ctx, "odf.driver")) return;
+  const presence = await prisma.driverPresence.findUnique({ where: { userId: ctx.userId } });
+  if (presence?.online && presence.organizationId === ctx.organizationId) {
+    await setDriverOnline(ctx, false).catch((e) => console.error("mobile logout: going offline failed", e));
+  }
 }
