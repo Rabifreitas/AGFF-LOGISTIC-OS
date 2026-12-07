@@ -6,3 +6,6 @@ playwright-report
 package-lock.json
 prisma/schema/migrations
 messages
+mobile/node_modules
+mobile/android
+mobile/.expo

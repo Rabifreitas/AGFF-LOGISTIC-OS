@@ -21,6 +21,7 @@ const eslintConfig = [
       "playwright-report/**",
       "test-results/**",
       "coverage/**",
+      "mobile/**",
     ],
   },
   {

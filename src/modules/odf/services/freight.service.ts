@@ -479,6 +479,21 @@ function publicLabel(label: string, lat: Prisma.Decimal, lng: Prisma.Decimal) {
   return `≈ ${Number(lat).toFixed(2)}, ${Number(lng).toFixed(2)}`;
 }
 
+/** Coordenadas exactas e decomposição do preço só depois de aceitar (a API móvel serializa o objecto inteiro). */
+function omitExactPlaces<
+  T extends {
+    pickupLat: unknown;
+    pickupLng: unknown;
+    dropoffLat: unknown;
+    dropoffLng: unknown;
+    priceBreakdown: unknown;
+  },
+>(r: T) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { pickupLat, pickupLng, dropoffLat, dropoffLng, priceBreakdown, ...rest } = r;
+  return rest;
+}
+
 export async function getDriverHome(ctx: ActorContext, now = new Date()) {
   assertPermission(ctx, "odf.driver");
   await sweepFreight(now);
@@ -537,7 +552,7 @@ export async function getDriverHome(ctx: ActorContext, now = new Date()) {
       ? {
           ...offer,
           request: {
-            ...offer.request,
+            ...omitExactPlaces(offer.request),
             pickupLabel: publicLabel(offer.request.pickupLabel, offer.request.pickupLat, offer.request.pickupLng),
             dropoffLabel: publicLabel(offer.request.dropoffLabel, offer.request.dropoffLat, offer.request.dropoffLng),
           },
@@ -579,6 +594,28 @@ export async function reportLocation(ctx: ActorContext, location: LocationInput)
     data: { latitude: location.lat, longitude: location.lng, locatedAt: new Date() },
   });
   if (count === 0) throw new InvalidStateError("odf.errors.offline");
+}
+
+/** Ping leve da app nativa (cada actualização de GPS em segundo plano): avança o dispatch e diz se há oferta ou corrida. */
+export async function pollDriver(ctx: ActorContext, now = new Date()) {
+  assertPermission(ctx, "odf.driver");
+  await sweepFreight(now);
+  const [offer, trip] = await Promise.all([
+    prisma.freightOffer.findFirst({
+      where: {
+        driverUserId: ctx.userId,
+        organizationId: ctx.organizationId,
+        status: "PENDING",
+        expiresAt: { gt: now },
+      },
+      select: { id: true, expiresAt: true },
+    }),
+    prisma.freightRequest.findFirst({
+      where: { driverUserId: ctx.userId, providerOrganizationId: ctx.organizationId, status: { in: ACTIVE } },
+      select: { id: true, status: true },
+    }),
+  ]);
+  return { offer, trip };
 }
 
 export async function respondToOffer(ctx: ActorContext, offerId: string, accept: boolean, now = new Date()) {
