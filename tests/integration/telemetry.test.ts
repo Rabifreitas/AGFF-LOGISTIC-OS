@@ -131,6 +131,15 @@ describe("Ingestão de posições", () => {
     expect(events[0].organizationId).toBe(A.organization.id);
   });
 
+  it("lote autenticado com a chave antiga é recusado se a rotação terminar antes da gravação", async () => {
+    const { device: d, auth } = await device();
+    await rotateDeviceKey(A.ctx, d.id);
+    await expect(ingestPositions(auth, batch([{ recordedAt: at(1), ...PORT }]))).rejects.toThrow(
+      "tel.errors.keyRevoked",
+    );
+    expect(await prisma.position.count()).toBe(0);
+  });
+
   it("dispositivo revogado deixa de poder enviar", async () => {
     const { device: d, auth } = await device();
     await revokeDevice(A.ctx, d.id);

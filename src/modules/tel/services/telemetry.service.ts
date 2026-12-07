@@ -211,10 +211,11 @@ export async function authenticateDevice(authorization: string | null, now = new
   if (!cred.lastUsedAt || now.getTime() - cred.lastUsedAt.getTime() > 60_000) {
     await prisma.deviceCredential.update({ where: { id: cred.id }, data: { lastUsedAt: now } });
   }
-  return cred.device;
+  return { ...cred.device, credentialId: cred.id };
 }
 
-type Device = NonNullable<Awaited<ReturnType<typeof authenticateDevice>>>;
+type AuthenticatedDevice = NonNullable<Awaited<ReturnType<typeof authenticateDevice>>>;
+type Device = Omit<AuthenticatedDevice, "credentialId">;
 
 async function raiseAlert(
   tx: Tx,
@@ -264,11 +265,17 @@ async function raiseAlert(
  * Lote de posições de um dispositivo. Reenvios (mesmo messageId) são ignorados; posições antigas recebidas fora
  * de ordem ficam no histórico mas não mudam o estado (última posição, geofences, alertas).
  */
-export async function ingestPositions(device: Device, batch: PositionBatch, now = new Date()) {
+export async function ingestPositions(device: AuthenticatedDevice, batch: PositionBatch, now = new Date()) {
   return tenantDb(device.organizationId).$transaction(async (tx) => {
     // Um lote de cada vez por dispositivo: deduplicação e transições de geofence sem corridas.
     const current = await lockDevice(tx, device.id, device.organizationId);
     if (current.status !== "ACTIVE") throw new InvalidStateError("tel.errors.deviceRevoked");
+    // Rotação/revogação também bloqueiam o dispositivo: com o bloqueio, a chave usada tem de continuar válida.
+    const cred = await tx.deviceCredential.findUnique({
+      where: { id: device.credentialId },
+      select: { revokedAt: true },
+    });
+    if (!cred || cred.revokedAt) throw new InvalidStateError("tel.errors.keyRevoked");
     const binding = await tx.deviceBinding.findFirst({ where: { deviceId: device.id, unboundAt: null } });
     const vehicleId = binding?.vehicleId ?? null;
 

@@ -22,6 +22,8 @@ export async function POST(req: NextRequest) {
     return json({ data: result }, 202);
   } catch (e) {
     if (e instanceof ZodError) return apiError(422, "validation", "Invalid request.", e.issues);
+    if (isAppError(e) && (e.message === "tel.errors.keyRevoked" || e.message === "tel.errors.deviceRevoked"))
+      return apiError(401, "unauthenticated", "Missing, invalid or revoked device key.");
     if (isAppError(e)) return apiError(e.code === "INVALID_STATE" ? 409 : 400, e.code.toLowerCase(), e.message);
     throw e;
   }

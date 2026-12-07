@@ -1613,7 +1613,8 @@
       "notBound": "The device isn't linked to a vehicle.",
       "geofenceNotFound": "Geofence not found.",
       "alertState": "The alert is no longer in that state.",
-      "radius": "The radius must be between 10 m and 100 km."
+      "radius": "The radius must be between 10 m and 100 km.",
+      "keyRevoked": "The device key has been revoked."
     }
   }
 }

@@ -1613,7 +1613,8 @@
       "notBound": "O dispositivo não está associado a nenhuma viatura.",
       "geofenceNotFound": "Geofence não encontrada.",
       "alertState": "O alerta já não está nesse estado.",
-      "radius": "O raio tem de estar entre 10 m e 100 km."
+      "radius": "O raio tem de estar entre 10 m e 100 km.",
+      "keyRevoked": "A chave do dispositivo foi revogada."
     }
   }
 }
