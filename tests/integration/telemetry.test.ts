@@ -274,4 +274,35 @@ describe("Geofences e alertas", () => {
     expect(await prisma.telemetryAlert.count({ where: { status: { not: "RESOLVED" } } })).toBe(0);
     expect(await prisma.telemetryAlert.count()).toBe(2);
   });
+
+  it("falha registada na reconexão fica na viatura daquele momento e nunca antes da regra", async () => {
+    const { device: d, auth } = await device();
+    const v1 = await vehicle(A, "LD-33-33-AA");
+    const v2 = await vehicle(A, "LD-44-44-AA");
+    await bindDevice(A.ctx, d.id, v1.id);
+    await ingestPositions(auth, batch([{ messageId: "1", recordedAt: at(1), ...OUTSIDE }]));
+    const rule = await createAlertRule(A.ctx, {
+      name: "30 min sem sinal",
+      kind: "DEVICE_OFFLINE",
+      geofenceId: null,
+      offlineMinutes: 30,
+    });
+    const back = new Date(Date.now() + 60 * 60_000);
+    // A regra "nasceu" aos +35 min e a troca de viatura foi aos +50 min.
+    const ruleBorn = new Date(Date.now() + 35 * 60_000);
+    await prisma.alertRule.update({ where: { id: rule.id }, data: { createdAt: ruleBorn } });
+    await bindDevice(A.ctx, d.id, v2.id);
+    const swap = new Date(Date.now() + 50 * 60_000);
+    await prisma.deviceBinding.updateMany({ where: { vehicleId: v1.id }, data: { unboundAt: swap } });
+    await prisma.deviceBinding.updateMany({ where: { vehicleId: v2.id }, data: { boundAt: swap } });
+
+    await ingestPositions(
+      auth,
+      batch([{ messageId: "2", recordedAt: new Date(back.getTime() - 1000).toISOString(), ...OUTSIDE }]),
+      back,
+    );
+    const gap = await prisma.telemetryAlert.findFirstOrThrow({ where: { kind: "DEVICE_OFFLINE" } });
+    expect(gap.occurredAt).toEqual(ruleBorn);
+    expect(gap.vehicleId).toBe(v1.id);
+  });
 });
