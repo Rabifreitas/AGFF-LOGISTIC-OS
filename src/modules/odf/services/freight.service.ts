@@ -581,6 +581,28 @@ export async function reportLocation(ctx: ActorContext, location: LocationInput)
   if (count === 0) throw new InvalidStateError("odf.errors.offline");
 }
 
+/** Ping leve da app nativa (cada actualização de GPS em segundo plano): avança o dispatch e diz se há oferta ou corrida. */
+export async function pollDriver(ctx: ActorContext, now = new Date()) {
+  assertPermission(ctx, "odf.driver");
+  await sweepFreight(now);
+  const [offer, trip] = await Promise.all([
+    prisma.freightOffer.findFirst({
+      where: {
+        driverUserId: ctx.userId,
+        organizationId: ctx.organizationId,
+        status: "PENDING",
+        expiresAt: { gt: now },
+      },
+      select: { id: true, expiresAt: true },
+    }),
+    prisma.freightRequest.findFirst({
+      where: { driverUserId: ctx.userId, providerOrganizationId: ctx.organizationId, status: { in: ACTIVE } },
+      select: { id: true, status: true },
+    }),
+  ]);
+  return { offer, trip };
+}
+
 export async function respondToOffer(ctx: ActorContext, offerId: string, accept: boolean, now = new Date()) {
   assertPermission(ctx, "odf.driver");
   const offer = await prisma.freightOffer.findUnique({
