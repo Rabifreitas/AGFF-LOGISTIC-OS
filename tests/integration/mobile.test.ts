@@ -121,6 +121,9 @@ describe("API da app nativa do motorista", () => {
     expect(ping.data.offer?.id).toBeTruthy();
     const h = await (await home(req("/driver", undefined, token), noParams)).json();
     expect(h.data.offer.request).not.toHaveProperty("pickupAddress");
+    for (const k of ["pickupLat", "pickupLng", "dropoffLat", "dropoffLng", "priceBreakdown"]) {
+      expect(h.data.offer.request).not.toHaveProperty(k);
+    }
     expect(h.data.vehicle.plate).toBe("LD-77-00-AA");
 
     expect(

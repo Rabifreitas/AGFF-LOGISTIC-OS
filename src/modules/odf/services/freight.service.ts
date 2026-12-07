@@ -479,6 +479,21 @@ function publicLabel(label: string, lat: Prisma.Decimal, lng: Prisma.Decimal) {
   return `≈ ${Number(lat).toFixed(2)}, ${Number(lng).toFixed(2)}`;
 }
 
+/** Coordenadas exactas e decomposição do preço só depois de aceitar (a API móvel serializa o objecto inteiro). */
+function omitExactPlaces<
+  T extends {
+    pickupLat: unknown;
+    pickupLng: unknown;
+    dropoffLat: unknown;
+    dropoffLng: unknown;
+    priceBreakdown: unknown;
+  },
+>(r: T) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { pickupLat, pickupLng, dropoffLat, dropoffLng, priceBreakdown, ...rest } = r;
+  return rest;
+}
+
 export async function getDriverHome(ctx: ActorContext, now = new Date()) {
   assertPermission(ctx, "odf.driver");
   await sweepFreight(now);
@@ -537,7 +552,7 @@ export async function getDriverHome(ctx: ActorContext, now = new Date()) {
       ? {
           ...offer,
           request: {
-            ...offer.request,
+            ...omitExactPlaces(offer.request),
             pickupLabel: publicLabel(offer.request.pickupLabel, offer.request.pickupLat, offer.request.pickupLng),
             dropoffLabel: publicLabel(offer.request.dropoffLabel, offer.request.dropoffLat, offer.request.dropoffLng),
           },
