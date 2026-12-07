@@ -25,15 +25,32 @@ export async function mobileLogin(
 ): Promise<MobileLoginResult> {
   const res = await authenticate(input.email, input.password, meta, input.mfaCode);
   if (!res.ok) return res;
-  const ctx = await loadActorContext(res.user.id, res.organizationId, { sessionId: res.sessionId, ...meta });
-  if (!ctx || !hasPermission(ctx, "odf.driver")) {
+  const ctx = await driverContext(res.user.id, res.organizationId, { sessionId: res.sessionId, ...meta });
+  if (!ctx) {
     await prisma.session.update({ where: { id: res.sessionId }, data: { revokedAt: new Date() } });
     return { ok: false, code: "not_driver" };
   }
   const token = `mlm_${generateToken(32)}`;
   const expiresAt = new Date(Date.now() + MOBILE_SESSION_DAYS * 86_400_000);
-  await prisma.session.update({ where: { id: res.sessionId }, data: { tokenHash: hashToken(token), expiresAt } });
+  await prisma.session.update({
+    where: { id: res.sessionId },
+    data: { tokenHash: hashToken(token), expiresAt, activeOrganizationId: ctx.organizationId },
+  });
   return { ok: true, token, expiresAt, user: res.user };
+}
+
+/** A empresa predefinida primeiro; se aí não for motorista, a primeira outra associação activa onde é. */
+async function driverContext(userId: string, preferredOrgId: string, meta: Meta & { sessionId: string }) {
+  const memberships = await prisma.membership.findMany({
+    where: { userId, status: "ACTIVE", organizationId: { not: preferredOrgId } },
+    select: { organizationId: true },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const orgId of [preferredOrgId, ...memberships.map((m) => m.organizationId)]) {
+    const ctx = await loadActorContext(userId, orgId, meta);
+    if (ctx && hasPermission(ctx, "odf.driver")) return ctx;
+  }
+  return null;
 }
 
 function bearer(authorization: string | null) {

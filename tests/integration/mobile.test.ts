@@ -95,6 +95,22 @@ describe("API da app nativa do motorista", () => {
     expect(denied.body.error.code).toBe("not_driver");
     expect(await prisma.session.count({ where: { userId: buyer.id, revokedAt: null } })).toBe(0);
 
+    const shipperBuyer = await prisma.role.findFirstOrThrow({
+      where: { key: "PROCUREMENT_OFFICER", organizationId: null },
+    });
+    await prisma.membership.create({
+      data: {
+        userId: driver.userId,
+        organizationId: Shipper.organization.id,
+        roleId: shipperBuyer.id,
+        createdAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const multi = await signIn();
+    expect(multi.status).toBe(200);
+    const me = await home(req("/driver", undefined, multi.body.data.token), noParams);
+    expect((await me.json()).data.user.organization).toBe(Carrier.organization.name);
+
     expect((await home(req("/driver"), noParams)).status).toBe(401);
     expect((await home(req("/driver", undefined, "mlm_" + "x".repeat(43)), noParams)).status).toBe(401);
   });
