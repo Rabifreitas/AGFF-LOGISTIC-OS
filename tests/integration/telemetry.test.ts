@@ -207,7 +207,8 @@ describe("Geofences e alertas", () => {
     await transitionAlert(A.ctx, alert.id, "acknowledge");
     await expect(transitionAlert(A.ctx, alert.id, "acknowledge")).rejects.toThrow("tel.errors.alertState");
     await transitionAlert(A.ctx, alert.id, "resolve");
-    expect(await listAlerts(A.ctx)).toHaveLength(0);
+    expect(await listAlerts(A.ctx, "OPEN")).toHaveLength(0);
+    expect((await listAlerts(A.ctx)).map((a) => a.status)).toEqual(["RESOLVED"]);
     expect(await prisma.auditLog.count({ where: { action: { startsWith: "telemetry.alert." } } })).toBe(2);
 
     // Depois de resolvido, novo excesso abre novo alerta.
@@ -239,5 +240,38 @@ describe("Geofences e alertas", () => {
     // Revogar resolve os alertas abertos do dispositivo.
     await revokeDevice(A.ctx, quiet.id);
     expect(await prisma.telemetryAlert.count({ where: { status: { not: "RESOLVED" } } })).toBe(0);
+  });
+
+  it("falha de sinal entre varreduras é registada quando o dispositivo volta a comunicar", async () => {
+    const { auth } = await device();
+    await createAlertRule(A.ctx, {
+      name: "30 min sem sinal",
+      kind: "DEVICE_OFFLINE",
+      geofenceId: null,
+      offlineMinutes: 30,
+    });
+    await ingestPositions(auth, batch([{ messageId: "1", recordedAt: at(1), ...OUTSIDE }]));
+    const back = new Date(Date.now() + 45 * 60_000);
+    const r = await ingestPositions(
+      auth,
+      batch([{ messageId: "2", recordedAt: new Date(back.getTime() - 1000).toISOString(), ...OUTSIDE }]),
+      back,
+    );
+    expect(r.alertsRaised).toBe(1);
+    const [gap] = await listAlerts(A.ctx);
+    expect(gap).toMatchObject({ kind: "DEVICE_OFFLINE", status: "RESOLVED" });
+    expect(gap.details).toMatchObject({ offlineMinutes: 30, reconnectedAt: back.toISOString() });
+
+    // Já coberto pela varredura: não duplica.
+    const later = new Date(back.getTime() + 31 * 60_000);
+    expect(await sweepOfflineDevices(later)).toEqual({ raised: 1 });
+    const r2 = await ingestPositions(
+      auth,
+      batch([{ messageId: "3", recordedAt: new Date(later.getTime() - 1000).toISOString(), ...OUTSIDE }]),
+      later,
+    );
+    expect(r2.alertsRaised).toBe(0);
+    expect(await prisma.telemetryAlert.count({ where: { status: { not: "RESOLVED" } } })).toBe(0);
+    expect(await prisma.telemetryAlert.count()).toBe(2);
   });
 });

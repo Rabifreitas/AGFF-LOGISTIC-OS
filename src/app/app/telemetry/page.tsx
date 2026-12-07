@@ -89,10 +89,12 @@ export default async function TelemetryPage() {
                   </Td>
                   <Td>{a.rule?.name ?? "—"}</Td>
                   <Td>
-                    <Badge tone={a.status === "OPEN" ? "red" : "yellow"}>{t(`tel.alertStatus.${a.status}`)}</Badge>
+                    <Badge tone={a.status === "OPEN" ? "red" : a.status === "RESOLVED" ? "green" : "yellow"}>
+                      {t(`tel.alertStatus.${a.status}`)}
+                    </Badge>
                   </Td>
                   <Td>
-                    {canManageAlerts && (
+                    {canManageAlerts && a.status !== "RESOLVED" && (
                       <TransitionButtons
                         action={alertAction}
                         fields={{ id: a.id }}

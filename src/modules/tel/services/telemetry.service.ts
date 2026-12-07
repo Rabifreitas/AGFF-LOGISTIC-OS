@@ -432,6 +432,35 @@ export async function ingestPositions(device: AuthenticatedDevice, batch: Positi
         },
       });
     }
+    // Falha de sinal que a varredura não apanhou (corre com pouca frequência): regista-a ao reconectar.
+    const prevSeen = current.lastSeenAt;
+    if (prevSeen) {
+      const offlineRules = await tx.alertRule.findMany({
+        where: { organizationId: device.organizationId, kind: "DEVICE_OFFLINE", active: true },
+      });
+      for (const rule of offlineRules) {
+        const limitMs = rule.offlineMinutes! * 60_000;
+        if (now.getTime() - prevSeen.getTime() <= limitMs) continue;
+        const covered = await tx.telemetryAlert.findFirst({
+          where: { ruleId: rule.id, deviceId: device.id, occurredAt: { gt: prevSeen } },
+          select: { id: true },
+        });
+        if (covered) continue;
+        await raiseAlert(tx, current, {
+          ruleId: rule.id,
+          kind: "DEVICE_OFFLINE",
+          vehicleId,
+          occurredAt: new Date(prevSeen.getTime() + limitMs),
+          details: {
+            ruleName: rule.name,
+            offlineMinutes: rule.offlineMinutes,
+            lastSeenAt: prevSeen.toISOString(),
+            reconnectedAt: now.toISOString(),
+          },
+        });
+        alerts++;
+      }
+    }
     // O dispositivo voltou a comunicar: fecha os alertas de "sem sinal".
     await tx.telemetryDevice.update({ where: { id: device.id }, data: { lastSeenAt: now } });
     await tx.telemetryAlert.updateMany({
@@ -597,7 +626,10 @@ export async function setAlertRuleActive(ctx: ActorContext, id: string, active: 
 export async function listAlerts(ctx: ActorContext, status?: TelemetryAlertStatus) {
   assertPermission(ctx, "tel.alerts.read");
   return tenantDb(ctx.organizationId).telemetryAlert.findMany({
-    where: status ? { status } : { status: { not: "RESOLVED" } },
+    // Por omissão: abertos e reconhecidos, mais os resolvidos nas últimas 24 h (ex.: falhas de sinal já terminadas).
+    where: status
+      ? { status }
+      : { OR: [{ status: { not: "RESOLVED" } }, { resolvedAt: { gte: new Date(Date.now() - 86_400_000) } }] },
     orderBy: { occurredAt: "desc" },
     take: 200,
     include: {

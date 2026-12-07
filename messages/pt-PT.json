@@ -1595,8 +1595,8 @@
       "offlineFor": "{n} min sem sinal"
     },
     "alerts": {
-      "title": "Alertas abertos",
-      "empty": "Sem alertas abertos.",
+      "title": "Alertas",
+      "empty": "Sem alertas abertos nem resolvidos nas últimas 24 horas.",
       "when": "Quando",
       "kind": "Tipo",
       "rule": "Regra",
