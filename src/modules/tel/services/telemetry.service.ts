@@ -636,19 +636,25 @@ export async function setAlertRuleActive(ctx: ActorContext, id: string, active: 
 
 export async function listAlerts(ctx: ActorContext, status?: TelemetryAlertStatus) {
   assertPermission(ctx, "tel.alerts.read");
-  return tenantDb(ctx.organizationId).telemetryAlert.findMany({
-    // Por omissão: abertos e reconhecidos, mais os resolvidos nas últimas 24 h (ex.: falhas de sinal já terminadas).
-    where: status
-      ? { status }
-      : { OR: [{ status: { not: "RESOLVED" } }, { resolvedAt: { gte: new Date(Date.now() - 86_400_000) } }] },
-    orderBy: { occurredAt: "desc" },
-    take: 200,
-    include: {
-      device: { select: { id: true, name: true } },
-      vehicle: { select: { plate: true } },
-      rule: { select: { name: true } },
-    },
-  });
+  const db = tenantDb(ctx.organizationId);
+  const query = (where: Prisma.TelemetryAlertWhereInput, take: number) =>
+    db.telemetryAlert.findMany({
+      where,
+      orderBy: { occurredAt: "desc" },
+      take,
+      include: {
+        device: { select: { id: true, name: true } },
+        vehicle: { select: { plate: true } },
+        rule: { select: { name: true } },
+      },
+    });
+  if (status) return query({ status }, 200);
+  // Por tratar primeiro, com limite próprio; depois os resolvidos nas últimas 24 h (ex.: falhas de sinal já terminadas).
+  const [pending, resolved] = await Promise.all([
+    query({ status: { not: "RESOLVED" } }, 200),
+    query({ status: "RESOLVED", resolvedAt: { gte: new Date(Date.now() - 86_400_000) } }, 50),
+  ]);
+  return [...pending, ...resolved];
 }
 
 const ALERT_NEXT = {
